@@ -140,13 +140,7 @@ function LiveBadge() {
   return <View style={styles.liveBadge}><Animated.View style={[styles.liveDot,{opacity}]}/><Text style={styles.liveBadgeText}>LIVE</Text></View>;
 }
 
-function TeamCrest({id,abbrev,size=62}:{id:number;abbrev:string;size?:number}) {
-  const [failed,setFailed]=useState(false);
-  const uri=id? `https://assets.nhle.com/logos/nhl/svg/${abbrev}_light.svg` : "";
-  return <View style={[styles.crest,{width:size+16,height:size+16}]}>
-    {uri&&!failed?<Image source={{uri}} style={{width:size,height:size}} resizeMode="contain" onError={()=>setFailed(true)}/>:<Text style={styles.crestFallback}>{abbrev}</Text>}
-  </View>;
-}
+function teamLogo(abbrev:string){ return TEAM_LOGOS[abbrev]; }
 
 const TEAM_TINTS:Record<string,string>={VGK:"#8B1E32",EDM:"#123B70",NYR:"#174A86",BOS:"#8A7135",TOR:"#164B91",MTL:"#8B1F35",CHI:"#8B1F35",DET:"#8C1F32",WSH:"#8C1F32",CAR:"#8C1F32",FLA:"#8C1F32",NJD:"#8C1F32",COL:"#7B2638",DAL:"#176044",SEA:"#155B61",LAK:"#4A4D55"};
 
@@ -160,18 +154,22 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
       {live?<LiveBadge/>:<Text style={[styles.matchStatus,final?styles.finalStatus:styles.futureStatus]}>{stateLabel(game)}</Text>}
     </View>
         <View style={styles.matchBody}>
-      <View style={[styles.teamHalf,{backgroundColor:(TEAM_TINTS[a.abbrev]||"#26384E")+"80"}]}>
-        <Image source={{uri:`https://assets.nhle.com/logos/nhl/svg/${a.abbrev}_light.svg`}} style={styles.teamLogoBg} resizeMode="contain" />
+      <View style={[styles.teamHalf,{backgroundColor:(TEAM_TINTS[a.abbrev]||"#26384E")+"CC"}]}>
+        {teamLogo(a.abbrev)?<Image source={teamLogo(a.abbrev)} style={styles.teamLogoBg} resizeMode="contain" />:null}
         <View style={styles.teamLogoShade} />
-        <TeamCrest id={a.id} abbrev={a.abbrev} size={66}/>
-        <Text numberOfLines={2} style={styles.teamName}>{a.name}</Text><Text style={styles.teamCode}>{a.abbrev}</Text>
+        <View style={styles.teamNameWrap}>
+          <Text numberOfLines={2} style={styles.teamName}>{a.name}</Text>
+          <Text style={styles.teamCode}>{a.abbrev}</Text>
+        </View>
       </View>
       <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"? : ?"}</Text>{live?<Text style={styles.periodText}>???? ????</Text>:null}</View>
-      <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"80"}]}>
-        <Image source={{uri:`https://assets.nhle.com/logos/nhl/svg/${h.abbrev}_light.svg`}} style={styles.teamLogoBg} resizeMode="contain" />
+      <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"CC"}]}>
+        {teamLogo(h.abbrev)?<Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" />:null}
         <View style={styles.teamLogoShade} />
-        <TeamCrest id={h.id} abbrev={h.abbrev} size={66}/>
-        <Text numberOfLines={2} style={styles.teamName}>{h.name}</Text><Text style={styles.teamCode}>{h.abbrev}</Text>
+        <View style={styles.teamNameWrap}>
+          <Text numberOfLines={2} style={styles.teamName}>{h.name}</Text>
+          <Text style={styles.teamCode}>{h.abbrev}</Text>
+        </View>
       </View>
     </View>
     <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL · REGULAR SEASON"}</Text><Text style={styles.detailsLink}>РАЗБОР МАТЧА ↗</Text></View>
@@ -245,14 +243,15 @@ const styles=StyleSheet.create({
  liveDot:{width:7,height:7,borderRadius:4,backgroundColor:"#F04452"},
  liveBadgeText:{color:"#F04452",fontSize:10,fontWeight:"900",letterSpacing:1.2,textShadowColor:"#FFFFFF",textShadowRadius:1},
  matchBody:{flexDirection:"row",minHeight:190,position:"relative"},
- teamHalf:{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:16,paddingHorizontal:6,gap:5,overflow:"hidden",position:"relative"},
+ teamHalf:{flex:1,alignItems:"center",justifyContent:"flex-end",paddingVertical:18,paddingHorizontal:10,overflow:"hidden",position:"relative"},
  teamHalfRight:{},
- teamLogoBg:{position:"absolute",width:"130%",height:"130%",opacity:0.16,top:"-15%",left:"-15%"},
- teamLogoShade:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.18)"},
+ teamLogoBg:{position:"absolute",width:"150%",height:"150%",opacity:0.22,top:"-18%",alignSelf:"center"},
+ teamLogoShade:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.22)"},
+ teamNameWrap:{alignItems:"center",gap:4,paddingTop:90},
+ teamName:{color:C.text,fontSize:13,fontWeight:"800",textAlign:"center",minHeight:18,textShadowColor:"rgba(0,0,0,0.55)",textShadowRadius:8},
+ teamCode:{color:"#D8E6F2",fontSize:10,fontWeight:"900",letterSpacing:1.6,textShadowColor:"rgba(0,0,0,0.5)",textShadowRadius:6},
  crest:{borderRadius:100,backgroundColor:"rgba(20,31,44,0.72)",alignItems:"center",justifyContent:"center"},
  crestFallback:{color:C.text,fontSize:16,fontWeight:"900"},
- teamName:{color:C.text,fontSize:12,fontWeight:"700",textAlign:"center",minHeight:16},
- teamCode:{color:"#B7C4D1",fontSize:9,fontWeight:"800",letterSpacing:1.5},
  scoreOverlay:{position:"absolute",left:"35%",right:"35%",top:0,bottom:0,alignItems:"center",justifyContent:"center",zIndex:2,pointerEvents:"none"},
  score:{color:C.text,fontSize:31,fontWeight:"800",letterSpacing:-1.3,fontVariant:["tabular-nums"],textShadowColor:"#080D13",textShadowRadius:8},
  periodText:{color:C.red,fontSize:8,fontWeight:"900",letterSpacing:1.2,marginTop:5},
