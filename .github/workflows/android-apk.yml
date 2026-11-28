@@ -46,6 +46,16 @@ jobs:
       - name: Expo prebuild (Android)
         run: npx expo prebuild --platform android --no-install
 
+      - name: Fix Android project name
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('android/settings.gradle')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace("rootProject.name = ''", "rootProject.name = 'nhl-box-zamelo'", 1)
+          p.write_text(s, encoding='utf-8')
+          PY
+
       - name: Build release APK
         id: build_apk
         working-directory: android
