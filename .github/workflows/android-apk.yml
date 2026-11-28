@@ -47,8 +47,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install
 
       - name: Build release APK
+        id: build_apk
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee ../gradle-build.log
 
       - name: Android emulator launch and carousel swipe smoke test
         uses: reactivecircus/android-emulator-runner@v2
@@ -93,12 +98,13 @@ jobs:
           path: artifacts/emulator-carousel.png
           if-no-files-found: error
 
-      - name: Upload build reports
+      - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: android-build-reports
+          name: android-build-logs
           path: |
+            gradle-build.log
             android/app/build/reports
             android/build/reports
             android/app/build/outputs/logs
