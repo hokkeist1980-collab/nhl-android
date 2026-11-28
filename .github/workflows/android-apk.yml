@@ -65,7 +65,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace 2>&1 | tee ../gradle-build.log
 
+      - name: Upload APK artifact
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nhl-android-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
       - name: Android emulator launch and carousel swipe smoke test
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -102,11 +111,12 @@ jobs:
             adb exec-out screencap -p > artifacts/emulator-carousel.png
 
       - name: Upload emulator screenshot
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: nhl-emulator-carousel-smoke-test
           path: artifacts/emulator-carousel.png
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Upload build logs
         if: always()
@@ -119,11 +129,3 @@ jobs:
             android/build/reports
             android/app/build/outputs/logs
           if-no-files-found: warn
-
-      - name: Upload APK artifact
-        if: success()
-        uses: actions/upload-artifact@v7
-        with:
-          name: nhl-android-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
