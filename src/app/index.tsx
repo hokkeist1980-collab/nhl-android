@@ -40,7 +40,7 @@ function stateLabel(game: Game) {
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
   const ref=useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const {width}=useWindowDimensions();
-  const scrollX=useRef(new Animated.Value(0)).current;
+  const [scrollX] = useState(() => new Animated.Value(0));
   const ITEM_WIDTH=80;
   const dates=useMemo(()=>Array.from({length:91},(_,i)=>{
     const d=new Date();
@@ -57,7 +57,7 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
     if(active<0 || initialized.current) return;
     requestAnimationFrame(()=>{
       const x=active*ITEM_WIDTH;
-      ref.current?.scrollTo({x,animated:false});
+      ref.current?.scrollTo({x:active*ITEM_WIDTH,animated:false});
       scrollX.setValue(x);
       initialized.current=true;
     });
@@ -120,9 +120,10 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
             {opacity,transform:[{scale},{translateY:lift}]},
             isActive&&styles.dateActive
           ]}>
+            <Image source={require("../../assets/date-wheel-icon.png")} style={styles.dateIcon} resizeMode="cover" />
+            <View style={[styles.dateOverlay, isActive&&styles.dateOverlayActive]} />
             <Text style={[styles.dateDay,isActive&&styles.dateActiveText]}>{dayLabel(d)}</Text>
             <Text style={[styles.dateNumber,isActive&&styles.dateActiveText]}>{dateLabel(d)}</Text>
-            {isActive?<View style={styles.dateIndicator}/>:null}
           </Animated.View>
         </Pressable>;
       })}
@@ -131,7 +132,7 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
 }
 
 function LiveBadge() {
-  const opacity=useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
   useEffect(()=>{const a=Animated.loop(Animated.sequence([
     Animated.timing(opacity,{toValue:.45,duration:750,useNativeDriver:true}),
     Animated.timing(opacity,{toValue:1,duration:750,useNativeDriver:true}),
@@ -184,10 +185,10 @@ export default function HomeScreen() {
     if(showSpinner)setLoading(true);
     setError("");
     try {const result=await getGamesByDate(selected);setGames(result);}
-    catch(e){setError("Не удалось загрузить расписание NHL. Проверь подключение к интернету и попробуй ещё раз.");}
+    catch {setError("Не удалось загрузить расписание NHL. Проверь подключение к интернету и попробуй ещё раз.");}
     finally{setLoading(false);setRefreshing(false);}
   },[selected]);
-  useEffect(()=>{load(true);},[load]);
+  useEffect(()=>{ void load(true); },[load]); // eslint-disable-line react-hooks/set-state-in-effect
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -218,11 +219,14 @@ const styles=StyleSheet.create({
  wheelHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingHorizontal:22,paddingBottom:12},
  eyebrow:{color:C.muted,fontSize:10,fontWeight:"800",letterSpacing:1.7},wheelHint:{color:"#5F6F80",fontSize:8,letterSpacing:1.2},
  wheelContent:{alignItems:"center",paddingVertical:20},dateSlot:{width:80,alignItems:"center"},
- dateCard:{width:64,height:64,borderRadius:8,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:4,borderWidth:1,borderColor:"rgba(167,196,220,0.16)"},
+ dateCard:{width:64,height:64,borderRadius:10,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:2,borderWidth:1,borderColor:"rgba(167,196,220,0.16)",overflow:"hidden"},
  dateLeft:{transform:[{scale:.91}],opacity:.74},dateRight:{transform:[{scale:.91}],opacity:.74},
- dateActive:{backgroundColor:C.red,borderColor:"#FF8790",shadowColor:C.red,shadowOpacity:.30,shadowRadius:12,elevation:5},
- dateDay:{fontFamily:"sans-serif-medium",fontSize:10,color:"#AFC0CE",fontWeight:"700",letterSpacing:0.8},dateNumber:{fontFamily:"sans-serif",fontSize:14,color:"#F3F7FA",fontWeight:"700",letterSpacing:0.2,fontVariant:["tabular-nums"]},
- dateActiveText:{color:"#FFFFFF"},dateIndicator:{width:12,height:2,borderRadius:2,backgroundColor:"#FFFFFF",marginTop:1},
+ dateActive:{borderColor:"#7FE7FF",shadowColor:"#36D6FF",shadowOpacity:.45,shadowRadius:14,elevation:6},
+ dateIcon:{...StyleSheet.absoluteFill,width:64,height:64,opacity:.92},
+ dateOverlay:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.28)"},
+ dateOverlayActive:{backgroundColor:"rgba(8,13,19,0.08)"},
+ dateDay:{fontFamily:"sans-serif-medium",fontSize:9,color:"#DFF7FF",fontWeight:"800",letterSpacing:0.8,textShadowColor:"rgba(0,0,0,0.8)",textShadowRadius:4},dateNumber:{fontFamily:"sans-serif",fontSize:15,color:"#FFFFFF",fontWeight:"900",letterSpacing:0.2,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:5},
+ dateActiveText:{color:"#FFFFFF"},
  sectionHeading:{paddingHorizontal:22,paddingTop:24,paddingBottom:14,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
  sectionTitle:{color:C.text,fontSize:18,fontWeight:"700",letterSpacing:1.1},sectionDate:{color:C.muted,fontSize:10,marginTop:5,textTransform:"capitalize"},
  gameCount:{color:C.muted,fontSize:10,letterSpacing:1},
