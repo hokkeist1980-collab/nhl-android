@@ -45,9 +45,7 @@
             "buildArchs": [
               "arm64-v8a",
               "armeabi-v7a"
-            ],
-            "enableProguardInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true
+            ]
           }
         }
       ]
