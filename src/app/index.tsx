@@ -166,7 +166,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
     </View>
         <View style={styles.matchBody}>
       <View style={[styles.teamHalf,{backgroundColor:(TEAM_TINTS[a.abbrev]||"#26384E")+"CC"}]}>
-        {teamLogo(a.abbrev)?<Image source={teamLogo(a.abbrev)} style={styles.teamLogoBg} resizeMode="contain" />:null}
+        {teamLogo(a.abbrev)?<View style={styles.teamLogoBgWrap}><Image source={teamLogo(a.abbrev)} style={styles.teamLogoBg} resizeMode="contain" /></View>:null}
         <View style={styles.teamLogoShade} />
         <View style={styles.teamNameWrap}>
           <Text numberOfLines={2} style={styles.teamName}>{a.name}</Text>
@@ -175,7 +175,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
       </View>
       <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"? : ?"}</Text>{live?<Text style={styles.periodText}>???? ????</Text>:null}</View>
       <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"CC"}]}>
-        {teamLogo(h.abbrev)?<Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" />:null}
+        {teamLogo(h.abbrev)?<View style={styles.teamLogoBgWrap}><Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" /></View>:null}
         <View style={styles.teamLogoShade} />
         <View style={styles.teamNameWrap}>
           <Text numberOfLines={2} style={styles.teamName}>{h.name}</Text>
@@ -256,7 +256,8 @@ const styles=StyleSheet.create({
  matchBody:{flexDirection:"row",minHeight:190,position:"relative"},
  teamHalf:{flex:1,alignItems:"center",justifyContent:"flex-end",paddingVertical:14,paddingHorizontal:10,overflow:"hidden",position:"relative"},
  teamHalfRight:{},
- teamLogoBg:{position:"absolute",left:"6%",top:"4%",width:"88%",height:"62%",opacity:1},
+ teamLogoBgWrap:{position:"absolute",left:"6%",top:"4%",width:"88%",height:"62%",overflow:"hidden"},
+ teamLogoBg:{width:"100%",height:"100%"},
  teamLogoShade:{position:"absolute",left:0,right:0,bottom:0,height:76,backgroundColor:"rgba(8,13,19,0.22)"},
  teamNameWrap:{alignItems:"center",gap:4,paddingTop:0,zIndex:1},
  teamName:{color:C.text,fontSize:13,fontWeight:"800",textAlign:"center",minHeight:18,textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:10},
