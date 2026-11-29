@@ -26,15 +26,15 @@ function fullDate(date: Date) {
   return new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long"}).format(date);
 }
 function moscowTime(game: Game) {
-  if (!game.startTimeUTC) return "ВРЕМЯ НЕИЗВЕСТНО";
-  return new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(game.startTimeUTC))+" МСК";
+  if (!game.startTimeUTC) return "????? ??????????";
+  return new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(game.startTimeUTC))+" ???";
 }
 function stateLabel(game: Game) {
   const s=(game.gameState||"").toUpperCase();
-  if (s==="LIVE"||s==="CRIT") return "В ИГРЕ";
-  if (s==="FINAL"||s==="OFF") return "МАТЧ ОКОНЧЕН";
-  if (s==="PRE"||s==="FUT") return "ЕЩЁ НЕ НАЧАЛСЯ";
-  return "СТАТУС УТОЧНЯЕТСЯ";
+  if (s==="LIVE"||s==="CRIT") return "? ?????";
+  if (s==="FINAL"||s==="OFF") return "???? ???????";
+  if (s==="PRE"||s==="FUT") return "??? ?? ???????";
+  return "?????? ??????????";
 }
 
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
@@ -72,8 +72,8 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
 
   return <View style={styles.wheelWrap}>
     <View style={styles.wheelHeader}>
-      <Text style={styles.eyebrow}>КАЛЕНДАРЬ МАТЧЕЙ</Text>
-      <Text style={styles.wheelHint}>ЛИСТАЙ В СТОРОНЫ</Text>
+      <Text style={styles.eyebrow}>????????? ??????</Text>
+      <Text style={styles.wheelHint}>?????? ? ???????</Text>
     </View>
     <Animated.ScrollView
       ref={ref}
@@ -183,7 +183,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
         </View>
       </View>
     </View>
-    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL · REGULAR SEASON"}</Text><Text style={styles.detailsLink}>РАЗБОР МАТЧА ↗</Text></View>
+    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL ? REGULAR SEASON"}</Text><Text style={styles.detailsLink}>???????? ???? ?</Text></View>
   </Pressable>;
 }
 
@@ -205,18 +205,18 @@ export default function HomeScreen() {
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
+    <View style={styles.header}>
+      <View style={styles.brandIcon}><Text style={styles.brandN}>N</Text><Text style={styles.brandHL}>HL</Text></View>
+      <View style={styles.brandCopy}><Text style={styles.brandTitle}>НХЛ</Text><Text style={styles.brandSub}>МАТЧИ  •  РЕЗУЛЬТАТЫ  •  КАЛЕНДАРЬ</Text></View>
+    </View>
+    <DateWheel selected={selected} onSelect={setSelected}/>
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
-      <View style={styles.header}>
-        <View style={styles.brandIcon}><Text style={styles.brandN}>N</Text><Text style={styles.brandHL}>HL</Text></View>
-        <View style={styles.brandCopy}><Text style={styles.brandTitle}>НХЛ</Text><Text style={styles.brandSub}>МАТЧИ  ·  РЕЗУЛЬТАТЫ  ·  АНАЛИТИКА</Text></View>
-      </View>
-      <DateWheel selected={selected} onSelect={setSelected}/>
-      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>МАТЧИ ДНЯ</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} ИГР{games.length===1?"А":games.length>1&&games.length<5?"Ы":""}{liveCount>0? " · "+liveCount+" LIVE":""}</Text></View>
-      {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание…</Text></View>:
-       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>НЕТ СВЯЗИ</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>ПОВТОРИТЬ</Text></Pressable></View>:
-       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>НА ЭТУ ДАТУ ИГР НЕТ</Text><Text style={styles.stateText}>Выбери другую дату в календаре матчей.</Text></View>:
+      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>МАТЧИ ДНЯ</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
+      {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание</Text></View>:
+       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Нет связи</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
+       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выбери другую дату в календаре.</Text></View>:
        <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>}
-      <Text style={styles.footerNote}>ДАННЫЕ МАТЧЕЙ · NHL OFFICIAL API</Text>
+      <Text style={styles.footerNote}>Данные матчей • NHL OFFICIAL API</Text>
     </ScrollView>
   </SafeAreaView>;
 }
