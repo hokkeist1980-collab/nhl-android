@@ -122,8 +122,6 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
           ]}>
             <Image source={require("../../assets/date-wheel-icon.png")} style={styles.dateIcon} resizeMode="cover" />
             <View style={[styles.dateOverlay, isActive&&styles.dateOverlayActive]} />
-            <Text style={[styles.dateDay,isActive&&styles.dateActiveText]}>{dayLabel(d)}</Text>
-            <Text style={[styles.dateNumber,isActive&&styles.dateActiveText]}>{dateLabel(d)}</Text>
           </Animated.View>
         </Pressable>;
       })}
