@@ -120,8 +120,10 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
             {opacity,transform:[{scale},{translateY:lift}]},
             isActive&&styles.dateActive
           ]}>
-            <Image source={require("../../assets/date-wheel-icon.png")} style={styles.dateIcon} resizeMode="cover" />
+            <Image source={isActive ? require("../../assets/nhl_date_tile_red_blank.png") : require("../../assets/nhl_date_tile_ice_blue_blank.png")} style={styles.dateIcon} resizeMode="cover" />
             <View style={[styles.dateOverlay, isActive&&styles.dateOverlayActive]} />
+            <Text style={[styles.dateDay,isActive&&styles.dateActiveText]}>{dayLabel(d)}</Text>
+            <Text style={[styles.dateNumber,isActive&&styles.dateActiveText]}>{dateLabel(d)}</Text>
           </Animated.View>
         </Pressable>;
       })}
@@ -236,7 +238,8 @@ const styles=StyleSheet.create({
  dateIcon:{...StyleSheet.absoluteFill,width:64,height:64,opacity:.92},
  dateOverlay:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.28)"},
  dateOverlayActive:{backgroundColor:"rgba(8,13,19,0.08)"},
- dateDay:{fontFamily:"sans-serif-medium",fontSize:9,color:"#DFF7FF",fontWeight:"800",letterSpacing:0.8,textShadowColor:"rgba(0,0,0,0.8)",textShadowRadius:4},dateNumber:{fontFamily:"sans-serif",fontSize:15,color:"#FFFFFF",fontWeight:"900",letterSpacing:0.2,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:5},
+ dateDay:{fontFamily:"Tektur_700Bold",fontSize:9,color:"#FFFFFF",letterSpacing:0.8,textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
+ dateNumber:{fontFamily:"Tektur_900Black",fontSize:15,color:"#FFFFFF",letterSpacing:0.2,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
  dateActiveText:{color:"#FFFFFF"},
  sectionHeading:{paddingHorizontal:22,paddingTop:24,paddingBottom:14,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
  sectionTitle:{color:C.text,fontSize:18,fontWeight:"700",letterSpacing:1.1},sectionDate:{color:C.muted,fontSize:10,marginTop:5,textTransform:"capitalize"},
