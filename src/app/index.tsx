@@ -173,7 +173,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
           <Text style={styles.teamCode}>{a.abbrev}</Text>
         </View>
       </View>
-      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"? : ?"}</Text>{live?<Text style={styles.periodText}>???? ????</Text>:null}</View>
+      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"- : -"}</Text>{live?<Text style={styles.periodText}>???? ????</Text>:null}</View>
       <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"CC"}]}>
         {teamLogo(h.abbrev)?<View style={styles.teamLogoBgWrap}><Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" /></View>:null}
         <View style={styles.teamLogoShade} />
@@ -232,9 +232,9 @@ const styles=StyleSheet.create({
  wheelHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingHorizontal:22,paddingBottom:12},
  eyebrow:{color:C.muted,fontSize:10,fontWeight:"800",letterSpacing:1.7},wheelHint:{color:"#5F6F80",fontSize:8,letterSpacing:1.2},
  wheelContent:{alignItems:"center",paddingVertical:20},dateSlot:{width:80,alignItems:"center"},
- dateCard:{width:64,height:64,borderRadius:10,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:2,borderWidth:1,borderColor:"rgba(167,196,220,0.16)",overflow:"hidden"},
+ dateCard:{width:64,height:64,borderRadius:10,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:2,overflow:"hidden"},
  dateLeft:{transform:[{scale:.91}],opacity:.74},dateRight:{transform:[{scale:.91}],opacity:.74},
- dateActive:{borderColor:"#7FE7FF",shadowColor:"#36D6FF",shadowOpacity:.45,shadowRadius:14,elevation:6},
+ dateActive:{shadowColor:"#36D6FF",shadowOpacity:.45,shadowRadius:14,elevation:6},
  dateIcon:{...StyleSheet.absoluteFill,width:64,height:64,opacity:.92},
  dateOverlay:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.28)"},
  dateOverlayActive:{backgroundColor:"rgba(8,13,19,0.08)"},
@@ -261,7 +261,7 @@ const styles=StyleSheet.create({
  teamLogoBg:{position:"absolute",left:0,top:0,right:0,bottom:0,width:"100%",height:"100%"},
  teamLogoShade:{position:"absolute",left:0,right:0,bottom:0,height:76,backgroundColor:"rgba(8,13,19,0.22)"},
  teamNameWrap:{alignItems:"center",gap:4,paddingTop:0,zIndex:1},
- teamName:{color:C.text,fontSize:13,fontWeight:"800",textAlign:"center",minHeight:18,textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:10},
+ teamName:{color:C.text,fontFamily:"Orbitron_700Bold",fontSize:20,textAlign:"center",minHeight:27,textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:10},
  teamCode:{color:"#EAF3FB",fontSize:10,fontWeight:"900",letterSpacing:1.6,textShadowColor:"rgba(0,0,0,0.85)",textShadowRadius:8},
  crest:{borderRadius:100,backgroundColor:"rgba(20,31,44,0.72)",alignItems:"center",justifyContent:"center"},
  crestFallback:{color:C.text,fontSize:16,fontWeight:"900"},
