@@ -13,6 +13,6 @@ export const colors = {
 };
 
 export const fonts = {
-  body: "System",
-  mono: "System",
+  body: "NotoSans_400Regular",
+  mono: "NotoSans_700Bold",
 };
