@@ -26,8 +26,8 @@ function fullDate(date: Date) {
   return new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long"}).format(date);
 }
 function moscowTime(game: Game) {
-  if (!game.startTimeUTC) return "????? ??????????";
-  return new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(game.startTimeUTC))+" ???";
+  if (!game.startTimeUTC) return "Время уточняется";
+  return new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(game.startTimeUTC))+" МСК";
 }
 function stateLabel(game: Game) {
   const s=(game.gameState||"").toUpperCase();
@@ -50,8 +50,6 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
   }),[]);
   const active=dates.findIndex(d=>dateKey(d)===selected);
 
-  // One fixed slot width is used everywhere: layout, snapping, and scroll offsets.
-  // This keeps the selected day centered without cumulative drift.
   const initialized = useRef(false);
   useEffect(()=>{
     if(active<0 || initialized.current) return;
@@ -95,8 +93,6 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
     >
       {dates.map((d,i)=>{
         const key=dateKey(d),isActive=key===selected;
-        // Dock-like magnification: several neighbouring dates grow smoothly
-        // as their centre approaches the viewport centre. All values run on UI thread.
         const offsets=[-4,-3,-2,-1,0,1,2,3,4];
         const inputRange=offsets.map(offset=>(i+offset)*ITEM_WIDTH);
         const scale=scrollX.interpolate({
@@ -173,7 +169,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
           <Text style={styles.teamCode}>{a.abbrev}</Text>
         </View>
       </View>
-      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"- : -"}</Text>{live?<Text style={styles.periodText}>???? ????</Text>:null}</View>
+      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"- : -"}</Text>{live?<Text style={styles.periodText}>Идёт матч</Text>:null}</View>
       <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"CC"}]}>
         {teamLogo(h.abbrev)?<View style={styles.teamLogoBgWrap}><Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" /></View>:null}
         <View style={styles.teamLogoShade} />
@@ -183,7 +179,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
         </View>
       </View>
     </View>
-    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL ? REGULAR SEASON"}</Text><Text style={styles.detailsLink}>???????? ???? ?</Text></View>
+    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL REGULAR SEASON"}</Text><Text style={styles.detailsLink}>Подробнее о матче</Text></View>
   </Pressable>;
 }
 
@@ -201,7 +197,7 @@ export default function HomeScreen() {
     catch {setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");}
     finally{setLoading(false);setRefreshing(false);}
   },[selected]);
-  useEffect(()=>{ void load(true); },[load]); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(()=>{ void load(true); },[load]);
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -209,7 +205,7 @@ export default function HomeScreen() {
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
       <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Расписание дня</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
       {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание</Text></View>:
-       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
+       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось загрузить</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
        games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выберите другую дату в карусели.</Text></View>:
        <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>}
       <Text style={styles.footerNote}>Данные получены с NHL OFFICIAL API</Text>
