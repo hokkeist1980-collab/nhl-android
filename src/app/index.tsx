@@ -31,17 +31,17 @@ function moscowTime(game: Game) {
 }
 function stateLabel(game: Game) {
   const s=(game.gameState||"").toUpperCase();
-  if (s==="LIVE"||s==="CRIT") return "? ?????";
-  if (s==="FINAL"||s==="OFF") return "???? ???????";
-  if (s==="PRE"||s==="FUT") return "??? ?? ???????";
-  return "?????? ??????????";
+  if (s==="LIVE"||s==="CRIT") return "В игре";
+  if (s==="FINAL"||s==="OFF") return "Матч окончен";
+  if (s==="PRE"||s==="FUT") return "Ещё не начался";
+  return "Статус неизвестен";
 }
 
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
   const ref=useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const {width}=useWindowDimensions();
   const [scrollX] = useState(() => new Animated.Value(0));
-  const ITEM_WIDTH=80;
+  const ITEM_WIDTH=120;
   const dates=useMemo(()=>Array.from({length:91},(_,i)=>{
     const d=new Date();
     d.setHours(12,0,0,0);
@@ -72,8 +72,8 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
 
   return <View style={styles.wheelWrap}>
     <View style={styles.wheelHeader}>
-      <Text style={styles.eyebrow}>????????? ??????</Text>
-      <Text style={styles.wheelHint}>?????? ? ???????</Text>
+      <Text style={styles.eyebrow}>ВЫБОР ДАТЫ</Text>
+      <Text style={styles.wheelHint}>ЛИСТАЙТЕ В СТОРОНЫ</Text>
     </View>
     <Animated.ScrollView
       ref={ref}
@@ -198,25 +198,21 @@ export default function HomeScreen() {
     if(showSpinner)setLoading(true);
     setError("");
     try {const result=await getGamesByDate(selected);setGames(result);}
-    catch {setError("Не удалось загрузить расписание NHL. Проверь подключение к интернету и попробуй ещё раз.");}
+    catch {setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");}
     finally{setLoading(false);setRefreshing(false);}
   },[selected]);
   useEffect(()=>{ void load(true); },[load]); // eslint-disable-line react-hooks/set-state-in-effect
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
-    <View style={styles.header}>
-      <View style={styles.brandIcon}><Text style={styles.brandN}>N</Text><Text style={styles.brandHL}>HL</Text></View>
-      <View style={styles.brandCopy}><Text style={styles.brandTitle}>НХЛ</Text><Text style={styles.brandSub}>МАТЧИ  •  РЕЗУЛЬТАТЫ  •  КАЛЕНДАРЬ</Text></View>
-    </View>
     <DateWheel selected={selected} onSelect={setSelected}/>
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
-      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>МАТЧИ ДНЯ</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
+      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Расписание дня</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
       {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание</Text></View>:
-       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Нет связи</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
-       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выбери другую дату в календаре.</Text></View>:
+       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
+       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выберите другую дату в карусели.</Text></View>:
        <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>}
-      <Text style={styles.footerNote}>Данные матчей • NHL OFFICIAL API</Text>
+      <Text style={styles.footerNote}>Данные получены с NHL OFFICIAL API</Text>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -231,15 +227,15 @@ const styles=StyleSheet.create({
  wheelWrap:{paddingTop:10,paddingBottom:12,backgroundColor:"#0A1017"},
  wheelHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingHorizontal:22,paddingBottom:12},
  eyebrow:{color:C.muted,fontSize:10,fontWeight:"800",letterSpacing:1.7},wheelHint:{color:"#5F6F80",fontSize:8,letterSpacing:1.2},
- wheelContent:{alignItems:"center",paddingVertical:20},dateSlot:{width:80,alignItems:"center"},
- dateCard:{width:64,height:64,borderRadius:10,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:2,overflow:"hidden"},
+ wheelContent:{alignItems:"center",paddingVertical:30},dateSlot:{width:120,alignItems:"center"},
+ dateCard:{width:96,height:96,borderRadius:15,backgroundColor:"#1B2A39",alignItems:"center",justifyContent:"center",gap:3,overflow:"hidden"},
  dateLeft:{transform:[{scale:.91}],opacity:.74},dateRight:{transform:[{scale:.91}],opacity:.74},
  dateActive:{shadowColor:"#36D6FF",shadowOpacity:.45,shadowRadius:14,elevation:6},
- dateIcon:{...StyleSheet.absoluteFill,width:64,height:64,opacity:.92},
+ dateIcon:{...StyleSheet.absoluteFill,width:96,height:96,opacity:.92},
  dateOverlay:{...StyleSheet.absoluteFill,backgroundColor:"rgba(8,13,19,0.28)"},
  dateOverlayActive:{backgroundColor:"rgba(8,13,19,0.08)"},
- dateDay:{fontFamily:"Tektur_700Bold",fontSize:9,color:"#FFFFFF",letterSpacing:0.8,textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
- dateNumber:{fontFamily:"Tektur_900Black",fontSize:15,color:"#FFFFFF",letterSpacing:0.2,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
+ dateDay:{fontFamily:"Tektur_700Bold",fontSize:14,color:"#FFFFFF",letterSpacing:1.2,textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
+ dateNumber:{fontFamily:"Tektur_900Black",fontSize:22,color:"#FFFFFF",letterSpacing:0.3,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
  dateActiveText:{color:"#FFFFFF"},
  sectionHeading:{paddingHorizontal:22,paddingTop:24,paddingBottom:14,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
  sectionTitle:{color:C.text,fontSize:18,fontWeight:"700",letterSpacing:1.1},sectionDate:{color:C.muted,fontSize:10,marginTop:5,textTransform:"capitalize"},
@@ -269,7 +265,7 @@ const styles=StyleSheet.create({
  score:{color:C.text,fontSize:31,fontWeight:"800",letterSpacing:-1.3,fontVariant:["tabular-nums"],textShadowColor:"#080D13",textShadowRadius:8},
  periodText:{color:C.red,fontSize:8,fontWeight:"900",letterSpacing:1.2,marginTop:5},
  cardFooter:{borderTopWidth:1,borderTopColor:C.stroke,minHeight:38,paddingHorizontal:17,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
- cardFooterText:{color:"#718294",fontSize:8,letterSpacing:.8},detailsLink:{color:C.ice,fontSize:8,fontWeight:"800",letterSpacing:1},
+ cardFooterText:{color:"#718294",fontSize:16,letterSpacing:.8},detailsLink:{color:C.ice,fontSize:8,fontWeight:"800",letterSpacing:1},
  stateBox:{marginHorizontal:18,marginTop:8,marginBottom:30,minHeight:180,borderRadius:24,backgroundColor:C.surface,alignItems:"center",justifyContent:"center",padding:24,gap:12,borderWidth:1,borderColor:C.stroke},
  stateText:{color:C.muted,fontSize:13,lineHeight:20,textAlign:"center"},errorTitle:{color:"#FF858C",fontSize:12,fontWeight:"900",letterSpacing:2},
  emptyTitle:{color:C.text,fontSize:13,fontWeight:"900",letterSpacing:1.3},
