@@ -28,6 +28,9 @@ export type Game = {
   venue?: string;
   awayTeam: TeamSide;
   homeTeam: TeamSide;
+  periodDescriptor?: { number?: number; periodType?: string };
+  clock?: { timeRemaining?: string; inIntermission?: boolean };
+  gameOutcome?: { lastPeriodType?: string };
 };
 
 export type SkaterLine = {
@@ -66,6 +69,7 @@ export type GameDetails = {
   awayGoalies: GoalieLine[];
   homeGoalies: GoalieLine[];
   periodDescriptor?: { number?: number; periodType?: string };
+  clock?: { timeRemaining?: string; inIntermission?: boolean };
 };
 
 const BASE = "https://api-web.nhle.com/v1";
@@ -111,6 +115,9 @@ export async function getGamesByDate(date: string): Promise<Game[]> {
     venue: g?.venue?.default,
     awayTeam: mapTeam(g.awayTeam),
     homeTeam: mapTeam(g.homeTeam),
+    periodDescriptor: g?.periodDescriptor,
+    clock: g?.clock,
+    gameOutcome: g?.gameOutcome,
   }));
 }
 

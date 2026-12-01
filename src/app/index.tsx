@@ -155,6 +155,28 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
   const a=game.awayTeam,h=game.homeTeam,s=(game.gameState||"").toUpperCase();
   const final=s==="FINAL"||s==="OFF",live=s==="LIVE"||s==="CRIT";
   const known=typeof a.score==="number"&&typeof h.score==="number";
+  let underScore = "";
+  if (live) {
+    const pd = game.periodDescriptor;
+    const clock = game.clock;
+    const periodNum = pd?.number;
+    const periodType = (pd?.periodType || "").toUpperCase();
+    const inInt = clock?.inIntermission;
+    const timeRem = clock?.timeRemaining || "";
+    if (periodType === "OT") underScore = inInt ? "Перерыв перед буллитами" : `Овертайм${timeRem ? " " + timeRem : ""}`;
+    else if (periodType === "SO") underScore = "Буллиты";
+    else if (periodNum === 1) underScore = inInt ? "Перерыв 1-й период" : `1-й период${timeRem ? " " + timeRem : ""}`;
+    else if (periodNum === 2) underScore = inInt ? "Перерыв 2-й период" : `2-й период${timeRem ? " " + timeRem : ""}`;
+    else if (periodNum === 3) underScore = inInt ? "Перерыв 3-й период" : `3-й период${timeRem ? " " + timeRem : ""}`;
+    else underScore = timeRem ? timeRem : "Идёт матч";
+  } else if (final) {
+    const lpt = (game.gameOutcome?.lastPeriodType || "").toUpperCase();
+    const pdType = (game.periodDescriptor?.periodType || "").toUpperCase();
+    const t = lpt || pdType;
+    if (t === "OT") underScore = "Овертайм";
+    else if (t === "SO") underScore = "По буллитам";
+    else underScore = "Основное время";
+  }
   return <Pressable onPress={onPress} style={({pressed})=>[styles.matchCard,pressed&&styles.cardPressed]}>
     <View style={styles.matchTopline}>
       <Text style={styles.matchTimeCenter}>{moscowTime(game)}</Text>
@@ -169,7 +191,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
           <Text style={styles.teamCode}>{a.abbrev}</Text>
         </View>
       </View>
-      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"- : -"}</Text>{live?<Text style={styles.periodText}>Идёт матч</Text>:null}</View>
+      <View style={styles.scoreOverlay}><Text style={styles.score}>{known?`${a.score} : ${h.score}`:"- : -"}</Text>{underScore?<Text style={styles.periodText}>{underScore}</Text>:null}</View>
       <View style={[styles.teamHalf,styles.teamHalfRight,{backgroundColor:(TEAM_TINTS[h.abbrev]||"#26384E")+"CC"}]}>
         {teamLogo(h.abbrev)?<View style={styles.teamLogoBgWrap}><Image source={teamLogo(h.abbrev)} style={styles.teamLogoBg} resizeMode="contain" /></View>:null}
         <View style={styles.teamLogoShade} />
