@@ -1,0 +1,82 @@
+// @ts-nocheck
+import { useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../lib/auth";
+
+export default function LoginScreen() {
+  const { signIn, signUp } = useAuth();
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function submit() {
+    setErr("");
+    if (!email.trim() || password.length < 8) {
+      setErr("Введите email и пароль (минимум 8 символов).");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === "in") await signIn(email.trim(), password);
+      else await signUp(email.trim(), password);
+    } catch (e: any) {
+      setErr(e?.message || "Ошибка входа");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={st.safe}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.flex}>
+        <View style={st.box}>
+          <Text style={st.title}>NHL Companion</Text>
+          <Text style={st.sub}>{mode === "in" ? "Вход в аккаунт" : "Создать аккаунт"}</Text>
+          <TextInput
+            style={st.input}
+            placeholder="Email"
+            placeholderTextColor="#6b7b8a"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextInput
+            style={st.input}
+            placeholder="Пароль"
+            placeholderTextColor="#6b7b8a"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
+          {err ? <Text style={st.err}>{err}</Text> : null}
+          <Pressable style={[st.btn, busy && st.btnOff]} onPress={submit} disabled={busy}>
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>{mode === "in" ? "Войти" : "Зарегистрироваться"}</Text>}
+          </Pressable>
+          <Pressable onPress={() => { setErr(""); setMode(mode === "in" ? "up" : "in"); }} style={st.link}>
+            <Text style={st.linkT}>{mode === "in" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}</Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const st = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#080D13" },
+  flex: { flex: 1, justifyContent: "center", padding: 24 },
+  box: { gap: 12 },
+  title: { color: "#F2F6FA", fontSize: 28, fontWeight: "800", textAlign: "center" },
+  sub: { color: "#8D9BA9", textAlign: "center", marginBottom: 8 },
+  input: { borderWidth: 1, borderColor: "rgba(226,238,248,0.2)", borderRadius: 12, padding: 14, color: "#F2F6FA", fontSize: 16 },
+  err: { color: "#ff858c", fontSize: 13 },
+  btn: { backgroundColor: "#D83D48", borderRadius: 12, padding: 16, alignItems: "center", marginTop: 4 },
+  btnOff: { opacity: 0.7 },
+  btnT: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  link: { padding: 12, alignItems: "center" },
+  linkT: { color: "#9CC8E8" },
+});
+

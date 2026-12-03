@@ -6,6 +6,7 @@
       "@/*": ["./src/*"]
     }
   },
+  "exclude": ["backend", "node_modules"],
   "include": [
     "**/*.ts",
     "**/*.tsx",

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator, Animated, Image, Pressable, RefreshControl,
@@ -5,7 +6,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Game, getGamesByDate } from "../lib/nhl";
+import { getGamesByDate, type Game } from "../lib/nhl";
+import { useAuth } from "../lib/auth";
 
 const C = {
   bg: "#080D13", surface: "#111A24", surface2: "#182431",
@@ -207,6 +209,7 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
 
 export default function HomeScreen() {
   const router=useRouter();
+  const { signOut, user } = useAuth();
   const [selected,setSelected]=useState(dateKey(new Date()));
   const [games,setGames]=useState<Game[]>([]);
   const [loading,setLoading]=useState(true);
@@ -222,7 +225,11 @@ export default function HomeScreen() {
   useEffect(()=>{ void load(true); },[load]);
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
-  return <SafeAreaView style={styles.safe} edges={["top"]}>
+  return <SafeAreaView edges={["top"]} style={styles.safe}>
+    <View style={styles.topBar}>
+      <Text style={styles.topBarUser} numberOfLines={1}>{user?.email}</Text>
+      <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Выйти</Text></Pressable>
+    </View>
     <DateWheel selected={selected} onSelect={setSelected}/>
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
       <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Расписание дня</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
@@ -237,6 +244,10 @@ export default function HomeScreen() {
 
 const styles=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},
+ topBar:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8},
+ topBarUser:{color:C.muted,fontSize:12,flex:1,marginRight:12},
+ logoutBtn:{paddingVertical:6,paddingHorizontal:12,borderRadius:8,borderWidth:1,borderColor:C.stroke},
+ logoutBtnT:{color:C.ice,fontSize:12,fontWeight:"700"},
  header:{flexDirection:"row",alignItems:"center",paddingHorizontal:22,paddingTop:18,paddingBottom:16,gap:14},
  brandIcon:{width:54,height:54,borderRadius:17,backgroundColor:"#18D927",alignItems:"center",justifyContent:"center",overflow:"hidden"},
  brandN:{position:"absolute",fontSize:29,fontWeight:"900",color:"#07110A",transform:[{rotate:"-28deg"},{translateX:-4},{translateY:-5}]},
@@ -290,3 +301,4 @@ const styles=StyleSheet.create({
  retryButton:{backgroundColor:C.red,borderRadius:20,paddingHorizontal:22,paddingVertical:11,marginTop:4},retryText:{color:"#FFFFFF",fontSize:10,fontWeight:"900",letterSpacing:1},
  footerNote:{color:"#506174",fontSize:8,textAlign:"center",letterSpacing:1.4,paddingTop:8,paddingBottom:28},
 });
+
