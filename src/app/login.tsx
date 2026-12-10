@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,7 +29,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={st.safe}>
+    <SafeAreaView {...({ style: st.safe } as any)}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.flex}>
         <View style={st.box}>
           <Text style={st.title}>NHL Companion</Text>

@@ -1,3 +1,6 @@
+import { fetchJson } from "./http";
+import { formatGameState as formatGameStateLabel, formatMoscowTime } from "./format";
+
 export type TeamSide = {
   id: number;
   abbrev: string;
@@ -73,18 +76,19 @@ export type GameDetails = {
 };
 
 const BASE = "https://api-web.nhle.com/v1";
+const NHL_TIMEOUT_MS = 15000;
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, {
-    headers: {
-      "Accept": "application/json; charset=utf-8",
-      "Accept-Charset": "utf-8",
+async function nhlFetchJson<T>(url: string): Promise<T> {
+  return fetchJson<T>(
+    url,
+    {
+      headers: {
+        Accept: "application/json; charset=utf-8",
+        "Accept-Charset": "utf-8",
+      },
     },
-  });
-  if (!res.ok) throw new Error(`NHL API ${res.status}`);
-  const buffer = await res.arrayBuffer();
-  const text = new TextDecoder("utf-8").decode(buffer).replace(/^\uFEFF/, "");
-  return JSON.parse(text) as T;
+    { timeoutMs: NHL_TIMEOUT_MS },
+  );
 }
 
 function mapTeam(t: any): TeamSide {
@@ -104,8 +108,7 @@ function mapTeam(t: any): TeamSide {
 }
 
 export async function getGamesByDate(date: string): Promise<Game[]> {
-  const data = await fetchJson<any>(`${BASE}/score/${date}`);
-  const games = Array.isArray(data?.games) ? data.games : [];
+  const data = await nhlFetchJson<any>(`${BASE}/score/${date}`);  const games = Array.isArray(data?.games) ? data.games : [];
   return games.map((g: any) => ({
     id: g.id,
     gameDate: g.gameDate ?? date,
@@ -122,8 +125,7 @@ export async function getGamesByDate(date: string): Promise<Game[]> {
 }
 
 export async function getAllTeams(): Promise<TeamInfo[]> {
-  const data = await fetchJson<any>(`${BASE}/standings/now`);
-  const standings = Array.isArray(data?.standings) ? data.standings : [];
+  const data = await nhlFetchJson<any>(`${BASE}/standings/now`);  const standings = Array.isArray(data?.standings) ? data.standings : [];
   return standings.map((t: any) => ({
     id: t.teamAbbrev?.default ? t.teamId ?? 0 : 0,
     abbrev: t.teamAbbrev?.default ?? "",
@@ -160,7 +162,7 @@ function mapGoalie(p: any): GoalieLine {
 }
 
 export async function getGameDetails(gameId: number): Promise<GameDetails> {
-  const d = await fetchJson<any>(`${BASE}/gamecenter/${gameId}/boxscore`);
+  const d = await nhlFetchJson<any>(`${BASE}/gamecenter/${gameId}/boxscore`);
   const awayStats = d?.playerByGameStats?.awayTeam ?? {};
   const homeStats = d?.playerByGameStats?.homeTeam ?? {};
   return {
@@ -180,19 +182,9 @@ export async function getGameDetails(gameId: number): Promise<GameDetails> {
 }
 
 export function formatGameState(state: string): string {
-  const s = (state || "").toUpperCase();
-  if (s === "FUT" || s === "PRE") return "Ещё не начался";
-  if (s === "LIVE" || s === "CRIT") return "В эфире, коробку замело";
-  if (s === "FINAL" || s === "OFF") return "Финал, всё";
-  return state;
+  return formatGameStateLabel(state);
 }
 
 export function formatTimeMsk(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("ru-RU", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Moscow",
-  }).format(d) + " МСК";
+  return formatMoscowTime(iso, "");
 }

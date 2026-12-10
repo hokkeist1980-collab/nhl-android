@@ -1,8 +1,14 @@
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import os
+from pathlib import Path
 
-base = r"C:\Users\hokke\OneDrive\Dokumenter\deepseek-harness\default-workspace\nhl-android\assets"
-os.makedirs(base, exist_ok=True)
+from PIL import Image, ImageDraw
+
+
+def get_assets_dir() -> Path:
+    return Path(__file__).resolve().parent / "assets"
+
+
+base = get_assets_dir()
+base.mkdir(parents=True, exist_ok=True)
 
 
 def nhl_icon(size, mono=False, transparent=False):
@@ -55,9 +61,10 @@ def nhl_icon(size, mono=False, transparent=False):
     return img
 
 
-nhl_icon(1024).save(os.path.join(base, "icon.png"))
-nhl_icon(1024).save(os.path.join(base, "splash-icon.png"))
-nhl_icon(1024, transparent=True).save(os.path.join(base, "android-icon-foreground.png"))
-nhl_icon(1024, mono=True, transparent=True).save(os.path.join(base, "android-icon-monochrome.png"))
-nhl_icon(64).save(os.path.join(base, "favicon.png"))
-print("ok")
+if __name__ == "__main__":
+    nhl_icon(1024).save(base / "icon.png")
+    nhl_icon(1024).save(base / "splash-icon.png")
+    nhl_icon(1024, transparent=True).save(base / "android-icon-foreground.png")
+    nhl_icon(1024, mono=True, transparent=True).save(base / "android-icon-monochrome.png")
+    nhl_icon(64).save(base / "favicon.png")
+    print(f"ok: {base}")

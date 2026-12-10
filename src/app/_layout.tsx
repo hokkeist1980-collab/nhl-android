@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";

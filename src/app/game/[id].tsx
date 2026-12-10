@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { colors, fonts } from "../../theme";
-import { formatGameState, formatTimeMsk, getGameDetails, type GameDetails } from "../../lib/nhl";
+import { getGameDetails, type GameDetails } from "../../lib/nhl";
+import { formatGameState, formatMoscowTime } from "../../lib/format";
 import { buildGameStory } from "../../lib/boxStyle";
 
 function StatRow({ label, away, home }: { label: string; away: string | number; home: string | number }) {
@@ -58,7 +58,7 @@ export default function GameScreen() {
           <View style={styles.heroDivider} />
           <View style={styles.heroOverlay} />
         </View>
-        <Text style={styles.kicker}>{formatGameState(data.gameState)} . {formatTimeMsk(data.startTimeUTC)}</Text>
+        <Text style={styles.kicker}>{formatGameState(data.gameState)} . {formatMoscowTime(data.startTimeUTC, "")}</Text>
         <Text style={styles.title}>{data.awayTeam.abbrev} {data.awayTeam.score ?? "-"} : {data.homeTeam.score ?? "-"} {data.homeTeam.abbrev}</Text>
         <Text style={styles.sub}>{data.awayTeam.name} @ {data.homeTeam.name} . {data.venue ?? "Арена уточняется"}</Text>
       </View>
@@ -85,13 +85,11 @@ export default function GameScreen() {
       <View style={styles.card}>
         <Text style={styles.section}>Кто тащил у {data.homeTeam.abbrev}</Text>
         {homeTop.map((p) => <Text key={p.playerId} style={styles.player}>{p.name} - {p.goals} Г + {p.assists} П, {p.sog} брос., {p.toi}</Text>)}
-        {homeGoalies(data).map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} - {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
+        {data.homeGoalies.map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} - {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
       </View>
     </ScrollView>
   );
 }
-
-function homeGoalies(data: GameDetails) { return data.homeGoalies; }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },

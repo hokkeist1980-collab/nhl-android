@@ -1,46 +1,27 @@
-// @ts-nocheck
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator, Animated, Image, Pressable, RefreshControl,
-  ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  ActivityIndicator,
+  Animated,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { getGamesByDate, type Game } from "../lib/nhl";
 import { useAuth } from "../lib/auth";
+import { colors } from "../theme";
+import { dateKey, dayLabel, dateLabel, fullDate, formatGameState, moscowTimeForGame } from "../lib/format";
 
-const C = {
-  bg: "#080D13", surface: "#111A24", surface2: "#182431",
-  stroke: "rgba(226,238,248,0.10)", text: "#F2F6FA", muted: "#8D9BA9",
-  red: "#D83D48", ice: "#9CC8E8", gold: "#E8C88A",
-};
-
-function dateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-}
-function dayLabel(date: Date) {
-  return new Intl.DateTimeFormat("ru-RU",{weekday:"short"}).format(date).replace(".","").toUpperCase();
-}
-function dateLabel(date: Date) {
-  return new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"2-digit"}).format(date);
-}
-function fullDate(date: Date) {
-  return new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long"}).format(date);
-}
-function moscowTime(game: Game) {
-  if (!game.startTimeUTC) return "Время уточняется";
-  return new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(game.startTimeUTC))+" МСК";
-}
-function stateLabel(game: Game) {
-  const s=(game.gameState||"").toUpperCase();
-  if (s==="LIVE"||s==="CRIT") return "В игре";
-  if (s==="FINAL"||s==="OFF") return "Матч окончен";
-  if (s==="PRE"||s==="FUT") return "Ещё не начался";
-  return "Статус неизвестен";
-}
+const C = colors;
 
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
-  const ref=useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const ref = useRef<any>(null);
   const {width}=useWindowDimensions();
   const [scrollX] = useState(() => new Animated.Value(0));
   const ITEM_WIDTH=120;
@@ -88,8 +69,8 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
         [{nativeEvent:{contentOffset:{x:scrollX}}}],
         {useNativeDriver:true}
       )}
-      onMomentumScrollEnd={e=>{
-        const i=Math.max(0,Math.min(dates.length-1,Math.round(e.nativeEvent.contentOffset.x/ITEM_WIDTH)));
+      onMomentumScrollEnd={(e: any) => {
+        const i = Math.max(0, Math.min(dates.length - 1, Math.round(e.nativeEvent.contentOffset.x / ITEM_WIDTH)));
         onSelect(dateKey(dates[i]));
       }}
     >
@@ -179,10 +160,10 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
     else if (t === "SO") underScore = "По буллитам";
     else underScore = "Основное время";
   }
-  return <Pressable onPress={onPress} style={({pressed})=>[styles.matchCard,pressed&&styles.cardPressed]}>
+  return <Pressable onPress={onPress} style={({ pressed }: { pressed: boolean }) => [styles.matchCard, pressed && styles.cardPressed]}>
     <View style={styles.matchTopline}>
-      <Text style={styles.matchTimeCenter}>{moscowTime(game)}</Text>
-      {live?<LiveBadge/>:<Text style={[styles.matchStatus,final?styles.finalStatus:styles.futureStatus]}>{stateLabel(game)}</Text>}
+      <Text style={styles.matchTimeCenter}>{moscowTimeForGame(game)}</Text>
+      {live?<LiveBadge/>:<Text style={[styles.matchStatus,final?styles.finalStatus:styles.futureStatus]}>{formatGameState(game.gameState)}</Text>}
     </View>
         <View style={styles.matchBody}>
       <View style={[styles.teamHalf,{backgroundColor:(TEAM_TINTS[a.abbrev]||"#26384E")+"CC"}]}>
@@ -222,10 +203,15 @@ export default function HomeScreen() {
     catch {setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");}
     finally{setLoading(false);setRefreshing(false);}
   },[selected]);
-  useEffect(()=>{ void load(true); },[load]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void load(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
   const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
-  return <SafeAreaView edges={["top"]} style={styles.safe}>
+  return <SafeAreaView edges={["top"]} {...({ style: styles.safe } as any)}>
     <View style={styles.topBar}>
       <Text style={styles.topBarUser} numberOfLines={1}>{user?.email}</Text>
       <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Выйти</Text></Pressable>
