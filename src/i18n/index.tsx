@@ -36,8 +36,13 @@ export function plural(lang: Lang, n: number, forms: { one: string; few?: string
   if (lang !== "ru") {
     return n === 1 && forms.one ? forms.one : forms.other ?? forms.one ?? "";
   }
-  const rules = new Intl.PluralRules("ru-RU");
-  const cat = rules.select(n);
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  let cat: "one" | "few" | "many" | "other";
+  if (mod10 === 1 && mod100 !== 11) cat = "one";
+  else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) cat = "few";
+  else if (mod10 === 0 || (mod10 >= 5 && mod10 <= 9) || (mod100 >= 11 && mod100 <= 14)) cat = "many";
+  else cat = "other";
   if (cat === "one") return forms.one;
   if (cat === "few") return forms.few ?? forms.many ?? forms.other ?? forms.one;
   if (cat === "many") return forms.many ?? forms.other ?? forms.one;
