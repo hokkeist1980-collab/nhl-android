@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { useAuth } from "../lib/auth";
 
 export default function LoginScreen() {
+  const router = useRouter();
   const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
@@ -11,16 +13,23 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
+
   async function submit() {
     setErr("");
-    if (!email.trim() || password.length < 8) {
-      setErr("Введите email и пароль (минимум 8 символов).");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@") || password.length < 8) {
+      setErr("Введите корректный email и пароль (минимум 8 символов).");
       return;
     }
     setBusy(true);
     try {
-      if (mode === "in") await signIn(email.trim(), password);
-      else await signUp(email.trim(), password);
+      if (mode === "in") await signIn(trimmedEmail, password);
+      else await signUp(trimmedEmail, password);
+      goBack();
     } catch (e: any) {
       setErr(e?.message || "Ошибка входа");
     } finally {
@@ -29,7 +38,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView {...({ style: st.safe } as any)}>
+    <SafeAreaView style={st.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.flex}>
         <View style={st.box}>
           <Text style={st.title}>NHL Companion</Text>
@@ -39,6 +48,8 @@ export default function LoginScreen() {
             placeholder="Email"
             placeholderTextColor="#6b7b8a"
             autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
             keyboardType="email-address"
             value={email}
             onChangeText={setEmail}
@@ -47,16 +58,23 @@ export default function LoginScreen() {
             style={st.input}
             placeholder="Пароль"
             placeholderTextColor="#6b7b8a"
+            autoComplete={mode === "in" ? "current-password" : "new-password"}
+            textContentType={mode === "in" ? "password" : "newPassword"}
             secureTextEntry
+            returnKeyType="done"
+            onSubmitEditing={() => void submit()}
             value={password}
             onChangeText={setPassword}
           />
           {err ? <Text style={st.err}>{err}</Text> : null}
-          <Pressable style={[st.btn, busy && st.btnOff]} onPress={submit} disabled={busy}>
+          <Pressable style={[st.btn, busy && st.btnOff]} onPress={() => void submit()} disabled={busy}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>{mode === "in" ? "Войти" : "Зарегистрироваться"}</Text>}
           </Pressable>
           <Pressable onPress={() => { setErr(""); setMode(mode === "in" ? "up" : "in"); }} style={st.link}>
             <Text style={st.linkT}>{mode === "in" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}</Text>
+          </Pressable>
+          <Pressable onPress={goBack} style={st.link}>
+            <Text style={st.linkT}>Продолжить без аккаунта</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -78,4 +96,3 @@ const st = StyleSheet.create({
   link: { padding: 12, alignItems: "center" },
   linkT: { color: "#9CC8E8" },
 });
-

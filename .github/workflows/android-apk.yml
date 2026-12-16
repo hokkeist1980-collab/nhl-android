@@ -8,6 +8,7 @@ on:
       - ".github/workflows/android-apk.yml"
       - "src/**"
       - "assets/**"
+      - "backend/**"
       - "app.json"
       - "package.json"
       - "package-lock.json"
@@ -45,6 +46,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: TypeScript validation
         run: npm run typecheck
 
@@ -76,12 +80,40 @@ jobs:
           PATCH=$((PATCH + 1))
           VERSION="v${MAJOR}.${MINOR}.${PATCH}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION#v}" >> "$GITHUB_OUTPUT"
           echo "Next version: $VERSION"
+
+      - name: Set Android versionCode and versionName
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          version_code = os.environ['VERSION_CODE']
+          version_name = os.environ['VERSION_NAME']
+          s = p.read_text(encoding='utf-8')
+          s, n_code = re.subn(r'versionCode\s+\d+', f'versionCode {version_code}', s, count=1)
+          s, n_name = re.subn(r'versionName\s+"[^"]*"', f'versionName "{version_name}"', s, count=1)
+          if n_code != 1 or n_name != 1:
+              raise SystemExit('Could not patch versionCode/versionName in android/app/build.gradle')
+          p.write_text(s, encoding='utf-8')
+          PY
 
       - name: Build release APK
         id: build_apk
         working-directory: android
         shell: bash
+        env:
+          # Configure the repository variable EXPO_PUBLIC_API_URL (Settings ->
+          # Secrets and variables -> Actions -> Variables) to bake the backend
+          # URL into the APK. Without it, sign-in stays unavailable and the app
+          # runs in guest mode (schedule and game details still work).
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -168,3 +200,38 @@ jobs:
             android/build/reports
             android/app/build/outputs/logs
           if-no-files-found: warn
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build

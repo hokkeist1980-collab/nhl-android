@@ -5,6 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    // The backend has its own ESLint config and dependencies (`cd backend && npm run lint`).
+    ignores: ['dist/*', 'backend/**'],
   },
 ]);

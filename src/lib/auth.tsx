@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { apiJson, getTokens, setTokens, type Tokens } from "./api";
+import { ApiError, apiJson, getTokens, setTokens, type Tokens } from "./api";
 
-type User = { id: string; email: string; role: string; displayName?: string | null };
+export type User = { id: string; email: string; role: string; displayName?: string | null };
 
 type AuthCtx = {
   user: User | null;
@@ -9,6 +9,7 @@ type AuthCtx = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   refreshMe: () => Promise<void>;
 };
 
@@ -27,18 +28,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await apiJson<User>("/me");
       setUser(me);
-    } catch {
-      await setTokens(null);
-      setUser(null);
+    } catch (e) {
+      // Only an explicitly rejected session clears tokens. Network blips,
+      // timeouts and 5xx responses keep the stored session for the next try.
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        await setTokens(null);
+        setUser(null);
+      }
     }
   }, []);
 
   useEffect(() => {
+    let alive = true;
     (async () => {
       setLoading(true);
       await refreshMe();
-      setLoading(false);
+      if (alive) setLoading(false);
     })();
+    return () => {
+      alive = false;
+    };
   }, [refreshMe]);
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -63,14 +72,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const t = await getTokens();
     if (t?.refreshToken) {
       try {
-        await apiJson("/auth/logout", { method: "POST", body: JSON.stringify({ refreshToken: t.refreshToken }) });
+        // Never go through the refresh flow here: refreshing during logout
+        // would issue a fresh token pair that would then be orphaned server-side.
+        await apiJson(
+          "/auth/logout",
+          { method: "POST", body: JSON.stringify({ refreshToken: t.refreshToken }) },
+          { skipRefresh: true },
+        );
       } catch {}
     }
     await setTokens(null);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, signIn, signUp, signOut, refreshMe }), [user, loading, signIn, signUp, signOut, refreshMe]);
+  const deleteAccount = useCallback(async () => {
+    // Deletes the server-side account (cascades refresh tokens, favorites and
+    // preferences), then drops the local session.
+    await apiJson("/me", { method: "DELETE" });
+    await setTokens(null);
+    setUser(null);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, signIn, signUp, signOut, deleteAccount, refreshMe }),
+    [user, loading, signIn, signUp, signOut, deleteAccount, refreshMe],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -1,16 +1,33 @@
 # Data safety draft (Google Play Console) — review carefully
 
-Based on the current app behavior (as in repo): fetches public NHL data over the network; no account/login in the app UI; no explicit code for analytics/ads SDKs added in `package.json` beyond Expo/RN stack (verify your final build).
+Last updated: 2026-12-16. Based on the current app behavior.
 
-## Suggested answers (typical) — confirm in Console
-1. **Does your app collect or share any of the required user data types?**  
-   - Likely: **No** for personal identifiers you collect from users (name/email/phone not asked). Network requests go to NHL servers for game data (this is not “collecting personal data from the user” in the same way as profiling them) — but read Play’s current definitions carefully.
-2. **Data collected:** if you truly collect nothing about the user, state **No data collected**. If Play treats IP/device info in transit as something you must declare depending on policy wording, follow the wizard prompts honestly (common for apps that call APIs: often you still say data is transmitted to servers for functionality — check “Data is processed ephemerally?” / “Is data collected?” options carefully).
-3. **Data shared:** if you send requests to `api-web.nhle.com`, that’s transmitting data to a third party to provide functionality — declare appropriately in the wizard (type: app activity / other as prompted). No selling of data.
-4. **Security:** data in transit — use HTTPS (NHL API is HTTPS). No account data stored by you described.
-5. **Deletion:** not applicable if no account and no server-side user data stored by you.
+## Actual app behavior (as in repo)
+
+- Guest mode: the app fetches public NHL data over HTTPS (`api-web.nhle.com`); no account required, no personal data collected in guest mode.
+- Optional account (email + password) served by the operator's own backend:
+  - collected: email address, password (stored as Argon2 hash), optional display name, notification/timezone preferences, favorite teams and games, refresh tokens (stored as SHA-256 hashes);
+  - purpose: account management and app functionality (App functionality / Account management);
+  - shared with third parties: no (the backend operator is the developer);
+  - encrypted in transit: only if the backend is served over HTTPS (recommended and required for production);
+  - deletion: available in-app («Удалить» in the home screen header when signed in) and via `DELETE /me`.
+- No analytics, crash reporting, ads, or payment SDKs are included in `package.json`.
+- Session tokens on the device are stored in expo-secure-store (Android Keystore / iOS Keychain); on web the build falls back to localStorage.
+
+## Suggested answers for the Play Console wizard
+
+1. **Does your app collect or share any of the required user data types?**
+   - Yes, because the optional account feature collects **Email address** (and account credentials) and **App activity** (favorites/preferences) for App functionality and Account management.
+   - If you ship the app strictly in guest mode without a configured backend (`EXPO_PUBLIC_API_URL` unset), account features are unreachable, but the binary still contains the login UI — declare the account data honestly rather than claiming "No data collected".
+2. **Is all user data encrypted in transit?**
+   - Yes, only if the backend is served over HTTPS. Do not enable plain HTTP for production builds.
+3. **Do you provide a way for users to request that their data be deleted?**
+   - Yes — in-app account deletion and `DELETE /me`.
+4. **Data shared:** no selling; NHL API requests are functional requests for public game data.
+5. **Security practices:** data encrypted in transit (HTTPS), deletion mechanism available.
 
 ## You must also
-- Match this to the **final** app binary and any SDKs added later (crashlytics, analytics, ads).  
-- Put the real **privacy policy URL** in Play Console.  
-- Replace contact email in `PRIVACY_POLICY.html` / `.md` before publishing.
+
+- Match this to the **final** app binary and any SDKs added later (crashlytics, analytics, ads).
+- Put the real **privacy policy URL** in Play Console and replace the contact email in `PRIVACY_POLICY.html` / `.md`.
+- Provide the account-deletion URL (Play Console → App content → Data deletion) pointing to your privacy policy / deletion instructions.

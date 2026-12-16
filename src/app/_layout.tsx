@@ -8,7 +8,7 @@ import { colors } from "../theme";
 import { AuthProvider, useAuth } from "../lib/auth";
 
 function Inner() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}>
@@ -16,6 +16,9 @@ function Inner() {
       </View>
     );
   }
+  // Schedule and game details are public NHL data and stay available without
+  // an account. The account only unlocks profile-backed features and login is
+  // opened from the home screen header.
   return (
     <Stack
       screenOptions={{
@@ -25,14 +28,9 @@ function Inner() {
         contentStyle: { backgroundColor: colors.bg },
       }}
     >
-      {user ? (
-        <>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="game/[id]" options={{ title: "Матч" }} />
-        </>
-      ) : (
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-      )}
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="game/[id]" options={{ title: "Матч" }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -49,4 +47,3 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
-

@@ -1,5 +1,4 @@
 import { fetchJson } from "./http";
-import { formatGameState as formatGameStateLabel, formatMoscowTime } from "./format";
 
 export type TeamSide = {
   id: number;
@@ -13,13 +12,6 @@ export type TeamSide = {
   pim?: number;
   hits?: number;
   blocks?: number;
-};
-
-export type TeamInfo = {
-  id: number;
-  abbrev: string;
-  name: string;
-  logo: string;
 };
 
 export type Game = {
@@ -75,10 +67,12 @@ export type GameDetails = {
   clock?: { timeRemaining?: string; inIntermission?: boolean };
 };
 
+export type NhlRequestOptions = { signal?: AbortSignal };
+
 const BASE = "https://api-web.nhle.com/v1";
 const NHL_TIMEOUT_MS = 15000;
 
-async function nhlFetchJson<T>(url: string): Promise<T> {
+async function nhlFetchJson<T>(url: string, options: NhlRequestOptions = {}): Promise<T> {
   return fetchJson<T>(
     url,
     {
@@ -87,7 +81,7 @@ async function nhlFetchJson<T>(url: string): Promise<T> {
         "Accept-Charset": "utf-8",
       },
     },
-    { timeoutMs: NHL_TIMEOUT_MS },
+    { timeoutMs: NHL_TIMEOUT_MS, signal: options.signal },
   );
 }
 
@@ -107,8 +101,9 @@ function mapTeam(t: any): TeamSide {
   };
 }
 
-export async function getGamesByDate(date: string): Promise<Game[]> {
-  const data = await nhlFetchJson<any>(`${BASE}/score/${date}`);  const games = Array.isArray(data?.games) ? data.games : [];
+export async function getGamesByDate(date: string, options: NhlRequestOptions = {}): Promise<Game[]> {
+  const data = await nhlFetchJson<any>(`${BASE}/score/${date}`, options);
+  const games = Array.isArray(data?.games) ? data.games : [];
   return games.map((g: any) => ({
     id: g.id,
     gameDate: g.gameDate ?? date,
@@ -122,16 +117,6 @@ export async function getGamesByDate(date: string): Promise<Game[]> {
     clock: g?.clock,
     gameOutcome: g?.gameOutcome,
   }));
-}
-
-export async function getAllTeams(): Promise<TeamInfo[]> {
-  const data = await nhlFetchJson<any>(`${BASE}/standings/now`);  const standings = Array.isArray(data?.standings) ? data.standings : [];
-  return standings.map((t: any) => ({
-    id: t.teamAbbrev?.default ? t.teamId ?? 0 : 0,
-    abbrev: t.teamAbbrev?.default ?? "",
-    name: t.teamName?.default ?? t.teamCommonName?.default ?? "",
-    logo: t.teamLogo ?? "",
-  })).filter((t: TeamInfo) => t.abbrev && t.logo);
 }
 
 function mapSkater(p: any): SkaterLine {
@@ -161,8 +146,8 @@ function mapGoalie(p: any): GoalieLine {
   };
 }
 
-export async function getGameDetails(gameId: number): Promise<GameDetails> {
-  const d = await nhlFetchJson<any>(`${BASE}/gamecenter/${gameId}/boxscore`);
+export async function getGameDetails(gameId: number, options: NhlRequestOptions = {}): Promise<GameDetails> {
+  const d = await nhlFetchJson<any>(`${BASE}/gamecenter/${gameId}/boxscore`, options);
   const awayStats = d?.playerByGameStats?.awayTeam ?? {};
   const homeStats = d?.playerByGameStats?.homeTeam ?? {};
   return {
@@ -179,12 +164,4 @@ export async function getGameDetails(gameId: number): Promise<GameDetails> {
     awayGoalies: (awayStats.goalies ?? []).map(mapGoalie),
     homeGoalies: (homeStats.goalies ?? []).map(mapGoalie),
   };
-}
-
-export function formatGameState(state: string): string {
-  return formatGameStateLabel(state);
-}
-
-export function formatTimeMsk(iso: string): string {
-  return formatMoscowTime(iso, "");
 }

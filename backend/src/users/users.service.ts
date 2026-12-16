@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 
 @Injectable()
 export class UsersService {
@@ -20,11 +21,34 @@ export class UsersService {
     return user;
   }
 
-  async updatePreferences(userId: string, data: { notificationsEnabled?: boolean; timezone?: string }) {
+  async deleteAccount(userId: string) {
+    // Cascades to refresh tokens, favorites and preferences (see schema.prisma).
+    await this.prisma.user.delete({ where: { id: userId } });
+    return { ok: true };
+  }
+
+  async updatePreferences(userId: string, data: UpdatePreferencesDto) {
+    // Whitelist fields explicitly: the DTO is the only trusted source, so a
+    // crafted body can never set userId or any other column.
+    const payload: { notificationsEnabled?: boolean; timezone?: string } = {};
+    if (typeof data.notificationsEnabled === 'boolean') {
+      payload.notificationsEnabled = data.notificationsEnabled;
+    }
+    if (typeof data.timezone === 'string') {
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone: data.timezone });
+      } catch {
+        throw new BadRequestException('timezone must be a valid IANA time zone name');
+      }
+      payload.timezone = data.timezone;
+    }
+    if (Object.keys(payload).length === 0) {
+      return this.prisma.userPreferences.upsert({ where: { userId }, create: { userId }, update: {} });
+    }
     return this.prisma.userPreferences.upsert({
       where: { userId },
-      create: { userId, ...data },
-      update: data,
+      create: { userId, ...payload },
+      update: payload,
     });
   }
 

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Animated,
+  AppState,
   Image,
   Pressable,
   RefreshControl,
@@ -10,6 +12,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -21,7 +24,7 @@ import { dateKey, dayLabel, dateLabel, fullDate, formatGameState, moscowTimeForG
 const C = colors;
 
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
-  const ref = useRef<any>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const {width}=useWindowDimensions();
   const [scrollX] = useState(() => new Animated.Value(0));
   const ITEM_WIDTH=120;
@@ -36,12 +39,13 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
   const initialized = useRef(false);
   useEffect(()=>{
     if(active<0 || initialized.current) return;
-    requestAnimationFrame(()=>{
+    const frame = requestAnimationFrame(()=>{
       const x=active*ITEM_WIDTH;
       ref.current?.scrollTo({x:active*ITEM_WIDTH,animated:false});
       scrollX.setValue(x);
       initialized.current=true;
     });
+    return () => cancelAnimationFrame(frame);
   },[active,width,scrollX]);
 
   const selectDate=(index:number)=>{
@@ -69,7 +73,7 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
         [{nativeEvent:{contentOffset:{x:scrollX}}}],
         {useNativeDriver:true}
       )}
-      onMomentumScrollEnd={(e: any) => {
+      onMomentumScrollEnd={(e) => {
         const i = Math.max(0, Math.min(dates.length - 1, Math.round(e.nativeEvent.contentOffset.x / ITEM_WIDTH)));
         onSelect(dateKey(dates[i]));
       }}
@@ -190,39 +194,110 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
 
 export default function HomeScreen() {
   const router=useRouter();
-  const { signOut, user } = useAuth();
+  const { signOut, deleteAccount, user } = useAuth();
   const [selected,setSelected]=useState(dateKey(new Date()));
   const [games,setGames]=useState<Game[]>([]);
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
+  const [appActive,setAppActive]=useState(AppState.currentState === "active");
+  // Tracks the latest request so that a slow response for a previously
+  // selected date can never overwrite the schedule of the current date.
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const load=useCallback(async(showSpinner:boolean)=>{
+    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     if(showSpinner)setLoading(true);
     setError("");
-    try {const result=await getGamesByDate(selected);setGames(result);}
-    catch {setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");}
-    finally{setLoading(false);setRefreshing(false);}
+    try {
+      const result=await getGamesByDate(selected,{signal:controller.signal});
+      if(requestId !== requestIdRef.current) return;
+      setGames(result);
+    }
+    catch {
+      if(requestId !== requestIdRef.current || controller.signal.aborted) return;
+      setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");
+    }
+    finally{
+      if(requestId === requestIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
   },[selected]);
   useEffect(() => {
     const timer = setTimeout(() => {
       void load(true);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
   }, [load]);
-  const onRefresh=useCallback(()=>{setRefreshing(true);load(false);},[load]);
+  const onRefresh=useCallback(()=>{setRefreshing(true);void load(false);},[load]);
   const liveCount=games.filter(g=>["LIVE","CRIT"].includes((g.gameState||"").toUpperCase())).length;
-  return <SafeAreaView edges={["top"]} {...({ style: styles.safe } as any)}>
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => setAppActive(state === "active"));
+    return () => sub.remove();
+  }, []);
+  // While there are live games, refresh the schedule periodically (paused in
+  // background). Pull-to-refresh keeps working as before.
+  useEffect(() => {
+    if (!appActive || liveCount === 0) return;
+    const timer = setInterval(() => {
+      void load(false);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [appActive, liveCount, load]);
+  const confirmDeleteAccount = useCallback(() => {
+    Alert.alert(
+      "Удалить аккаунт?",
+      "Аккаунт, избранное и настройки будут удалены безвозвратно.",
+      [
+        { text: "Отмена", style: "cancel" },
+        {
+          text: "Удалить",
+          style: "destructive",
+          onPress: () => {
+            void deleteAccount().catch((e: any) => {
+              Alert.alert("Не удалось удалить аккаунт", e?.message || "Попробуйте позже.");
+            });
+          },
+        },
+      ],
+    );
+  }, [deleteAccount]);
+  return <SafeAreaView edges={["top"]} style={styles.safe}>
     <View style={styles.topBar}>
-      <Text style={styles.topBarUser} numberOfLines={1}>{user?.email}</Text>
-      <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Выйти</Text></Pressable>
+      {user ? (
+        <>
+          <Text style={styles.topBarUser} numberOfLines={1}>{user.email}</Text>
+          <View style={styles.topBarActions}>
+            <Pressable onPress={confirmDeleteAccount} style={styles.logoutBtn}><Text style={styles.deleteBtnT}>Удалить</Text></Pressable>
+            <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Выйти</Text></Pressable>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.topBarUser} numberOfLines={1}>Гостевой режим</Text>
+          <Pressable onPress={() => router.push("/login")} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Войти</Text></Pressable>
+        </>
+      )}
     </View>
     <DateWheel selected={selected} onSelect={setSelected}/>
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
       <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Расписание дня</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
       {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание</Text></View>:
-       error?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось загрузить</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
+       error && games.length===0?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось загрузить</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
        games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выберите другую дату в карусели.</Text></View>:
-       <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>}
+       <>
+         {error?<View style={styles.errorBanner}><Text style={styles.errorBannerText} numberOfLines={2}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retrySmall}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:null}
+         <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>
+       </>}
       <Text style={styles.footerNote}>Данные получены с NHL OFFICIAL API</Text>
     </ScrollView>
   </SafeAreaView>;
@@ -231,9 +306,14 @@ export default function HomeScreen() {
 const styles=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},
  topBar:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8},
- topBarUser:{color:C.muted,fontSize:12,flex:1,marginRight:12},
- logoutBtn:{paddingVertical:6,paddingHorizontal:12,borderRadius:8,borderWidth:1,borderColor:C.stroke},
+ topBarUser:{color:C.muted,fontSize:12,flex:1,marginRight:8},
+ topBarActions:{flexDirection:"row",alignItems:"center",gap:8},
+ logoutBtn:{paddingVertical:6,paddingHorizontal:10,borderRadius:8,borderWidth:1,borderColor:C.stroke},
  logoutBtnT:{color:C.ice,fontSize:12,fontWeight:"700"},
+ deleteBtnT:{color:C.loss,fontSize:12,fontWeight:"700"},
+ errorBanner:{marginHorizontal:16,marginBottom:12,borderRadius:16,backgroundColor:C.surface,borderWidth:1,borderColor:C.stroke,paddingHorizontal:14,paddingVertical:10,flexDirection:"row",alignItems:"center",gap:10},
+ errorBannerText:{color:C.muted,fontSize:11,flex:1,lineHeight:16},
+ retrySmall:{backgroundColor:C.red,borderRadius:16,paddingHorizontal:14,paddingVertical:8},
  header:{flexDirection:"row",alignItems:"center",paddingHorizontal:22,paddingTop:18,paddingBottom:16,gap:14},
  brandIcon:{width:54,height:54,borderRadius:17,backgroundColor:"#18D927",alignItems:"center",justifyContent:"center",overflow:"hidden"},
  brandN:{position:"absolute",fontSize:29,fontWeight:"900",color:"#07110A",transform:[{rotate:"-28deg"},{translateX:-4},{translateY:-5}]},

@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
@@ -15,9 +16,14 @@ export class UsersController {
     return this.users.me(req.user.id);
   }
 
+  @Delete('me')
+  deleteAccount(@Req() req: any) {
+    return this.users.deleteAccount(req.user.id);
+  }
+
   @Patch('me/preferences')
-  updatePrefs(@Req() req: any, @Body() body: { notificationsEnabled?: boolean; timezone?: string }) {
-    return this.users.updatePreferences(req.user.id, body);
+  updatePrefs(@Req() req: any, @Body() dto: UpdatePreferencesDto) {
+    return this.users.updatePreferences(req.user.id, dto);
   }
 
   @Get('favorites/teams')
@@ -26,14 +32,16 @@ export class UsersController {
   }
 
   @Patch('favorites/teams/:abbrev')
-  addTeam(@Req() req: any) {
-    const abbrev = String(req.params.abbrev).toUpperCase();
+  addTeam(@Req() req: any, @Param('abbrev') abbrevParam: string) {
+    const abbrev = String(abbrevParam).trim().toUpperCase();
+    if (!/^[A-Z]{2,4}$/.test(abbrev)) throw new BadRequestException('invalid team abbreviation');
     return this.users.addFavoriteTeam(req.user.id, abbrev);
   }
 
   @Patch('favorites/games/:gameId')
-  addGame(@Req() req: any) {
-    return this.users.addFavoriteGame(req.user.id, Number(req.params.gameId));
+  addGame(@Req() req: any, @Param('gameId', ParseIntPipe) gameId: number) {
+    if (gameId <= 0) throw new BadRequestException('invalid game id');
+    return this.users.addFavoriteGame(req.user.id, gameId);
   }
 
   @Get('favorites/games')

@@ -45,7 +45,3 @@ export function formatGameState(state?: string): string {
   if (s === "PRE" || s === "FUT") return "Ещё не начался";
   return "Статус неизвестен";
 }
-
-export function formatGameStateShort(state?: string): string {
-  return formatGameState(state);
-}

@@ -1,22 +1,23 @@
 # NHL Android (Expo)
 
-Мобильное приложение (Expo / React Native) для просмотра расписания и результатов NHL.
+Мобильное приложение для просмотра расписания, результатов и подробной статистики матчей NHL.
 
-## Что внутри
+## Структура
 
-- `src/` — приложение Expo Router (экраны расписания, матча, логина).
-- `backend/` — NestJS + Prisma backend (auth/users/NHL proxy; для полного запуска нужен PostgreSQL).
-- `assets/` — иконки и логотипы команд.
-- `.github/workflows/android-apk.yml` — CI-сборка Android APK.
+- `src/` — мобильное приложение на Expo Router (главный экран с каруселью дат, экран матча, вход в аккаунт).
+- `backend/` — NestJS + Prisma (auth/users/NHL proxy; для продакшена требуется PostgreSQL).
+- `assets/` — иконки, плитки карусели и логотипы команд.
+- `.github/workflows/android-apk.yml` — CI: APK, релиз на GitHub и проверка backend.
+- `docs/` — планы и рабочие заметки.
 
 ## Требования
 
 - Node.js 22+
 - npm
-- Для Android-сборки/запуска: Android SDK / emulator или устройство
+- Для Android-сборки: Android SDK / emulator либо устройство
 - Для backend: PostgreSQL
 
-## Запуск мобильного приложения
+## Запуск приложения
 
 ```bash
 npm ci
@@ -32,18 +33,18 @@ npm run typecheck
 npm run lint
 ```
 
-## Переменные окружения (app)
+### Режим работы и backend
 
-Приложение читает URL backend из `EXPO_PUBLIC_API_URL`.
+Расписание, счёт и разбор матчей берутся напрямую из публичного NHL API и доступны **без входа** (гостевой режим). Аккаунт нужен только для функций, привязанных к профилю (избранное, настройки), и включается кнопкой «Войти».
 
-Пример (PowerShell):
+URL backend задаётся переменной `EXPO_PUBLIC_API_URL` на этапе сборки. Если переменная не задана, используется `http://localhost:4000` — на телефоне это приведёт к недоступности входа, но гостевой режим продолжит работать.
 
 ```powershell
 $env:EXPO_PUBLIC_API_URL="http://192.168.1.10:4000"
 npm run start
 ```
 
-По умолчанию в коде используется `http://localhost:4000` (для реального телефона обычно нужно указать LAN/IP хоста).
+Для Android release-сборок по HTTP нужен разрешённый cleartext-трафик; для продакшена используйте HTTPS.
 
 ## Запуск backend (опционально)
 
@@ -51,23 +52,48 @@ npm run start
 cd backend
 npm ci
 cp .env.example .env
-# настройте DATABASE_URL и JWT_* в .env
+# укажите DATABASE_URL и JWT_ACCESS_SECRET (минимум 32 случайных символа)
 npm run prisma:generate
 npm run prisma:migrate
 npm run start:dev
 ```
 
-Backend по умолчанию слушает `http://localhost:4000`, Swagger: `/docs`.
+Backend слушает `http://localhost:4000`, Swagger: `/docs`.
+
+Команды backend:
+
+```bash
+npm run build        # сборка
+npm run lint         # ESLint
+npm test             # unit-тесты (jest)
+npm run prisma:deploy
+```
+
+Основные эндпоинты: `POST /auth/register|login|refresh|logout`, `GET /me`, `DELETE /me` (удаление аккаунта), `PATCH /me/preferences`, `GET/PATCH /favorites/...`, `GET /nhl/schedule|game/:id`. Вход валидируется через DTO (`ValidationPipe` с `whitelist`), включён rate limiting (`ThrottlerGuard`), в продакшене обязателен `CORS_ORIGIN`.
+
+## CI и релизы
+
+Workflow `.github/workflows/android-apk.yml`:
+
+- собирает release APK и публикует его в GitHub Releases (тег `vX.Y.Z` вычисляется из предыдущего тега);
+- запускает smoke-тест на эмуляторе;
+- выполняет `npm run lint` и `npm run typecheck`;
+- отдельная job `backend` устанавливает зависимости, генерирует Prisma Client, запускает тесты и сборку.
+
+Чтобы в APK был зашит адрес backend, задайте переменную репозитория `EXPO_PUBLIC_API_URL` (Settings → Secrets and variables → Actions → Variables). Без неё APK работает в гостевом режиме.
 
 ## Ассеты
 
-Скрипт генерации базовых иконок (требует `Pillow`):
+Иконки генерируются скриптом `make_assets.py` (нужен Python с `Pillow`):
 
 ```bash
 python make_assets.py
 ```
 
-## Примечания
+Скрипт перезаписывает `icon.png`, `splash-icon.png`, `favicon.png` и `android-icon-*.png` сгенерированными вариантами.
 
-- Данные матчей загружаются из публичного NHL API (`api-web.nhle.com`).
-- В репозитории есть store/checklist документы: `PLAY_STORE_CHECKLIST.md`, `PRIVACY_POLICY.md`, `DATA_SAFETY_DRAFT.md`.
+## Документы для Google Play
+
+- `PLAY_STORE_CHECKLIST.md` — чек-лист публикации.
+- `PRIVACY_POLICY.md` / `PRIVACY_POLICY.html` — политика конфиденциальности.
+- `DATA_SAFETY_DRAFT.md` — черновик ответов для Data Safety.

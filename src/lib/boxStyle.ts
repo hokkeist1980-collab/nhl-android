@@ -1,8 +1,4 @@
-import { Game, GameDetails, SkaterLine } from "./nhl";
-
-function pick<T>(arr: T[], seed: number): T {
-  return arr[Math.abs(seed) % arr.length];
-}
+import { GameDetails, SkaterLine } from "./nhl";
 
 function topSkater(lines: SkaterLine[]): SkaterLine | undefined {
   return [...lines].sort((a, b) => b.points - a.points || b.goals - a.goals || b.sog - a.sog)[0];
@@ -17,40 +13,6 @@ function goalieSummary(details: GameDetails, side: "away" | "home"): string {
   if (!g) return "Вратарская линия без яркой цифры, но без вратаря тут всё равно никуда.";
   const pct = typeof g.savePctg === "number" ? `${(g.savePctg * 100).toFixed(1)}%` : "—";
   return `${g.name}: ${g.saves}/${g.shotsAgainst} сейвов, ${pct}, время ${g.toi}${g.decision ? `, решение ${g.decision}` : ""}.`;
-}
-
-export function gameMood(game: Game): string {
-  const seed = game.id;
-  const state = (game.gameState || "").toUpperCase();
-  if (state === "FUT" || state === "PRE") {
-    return pick([
-      "Пока счёт чистый, но воздух уже густой — такие матчи редко проходят спокойно.",
-      "Разминка закончится, и тогда красивые планы начнут сталкиваться с чужими клюшками.",
-      "Предматчевая пауза: на бумаге всё аккуратно, на льду обычно иначе.",
-    ], seed);
-  }
-  if (state === "LIVE" || state === "CRIT") {
-    return pick([
-      "Игра идёт прямо сейчас, и каждая смена уже похожа на маленький сюжет.",
-      "Матч в разгаре: тут любое владение может быстро превратиться в проблему.",
-      "Живой хоккей, живые нервы — идеальная смесь для неожиданного поворота.",
-    ], seed);
-  }
-  const a = game.awayTeam.score ?? 0;
-  const h = game.homeTeam.score ?? 0;
-  const diff = Math.abs(a - h);
-  if (diff >= 3) return pick([
-    "Здесь дистанция на табло уже сама рассказывает, кому вечер удался больше.",
-    "Счёт получился разговорчивый: одна команда давила, другая долго искала ответы.",
-  ], seed);
-  if (diff === 1) return pick([
-    "Одна шайба разницы — и этого хватает, чтобы матч запомнился надолго.",
-    "Плотный результат, где цена ошибки была особенно высокой.",
-  ], seed);
-  return pick([
-    "Ровный по ощущениям матч, где детали mattered больше громких моментов.",
-    "Не фейерверк, но по хоккейной напряжёнке всё на месте.",
-  ], seed);
 }
 
 export function buildGameStory(details: GameDetails): string[] {

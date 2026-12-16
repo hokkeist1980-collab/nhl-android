@@ -1,5 +1,6 @@
 export type FetchJsonOptions = {
   timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 export async function fetchJson<T>(
@@ -9,12 +10,23 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? 15000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const external = options.signal ?? init.signal;
+  let timedOut = false;
+  const onExternalAbort = () => controller.abort();
+  if (external) {
+    if (external.aborted) controller.abort();
+    else external.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
-    const buffer = await res.arrayBuffer();
-    const text = new TextDecoder("utf-8").decode(buffer).replace(/^\uFEFF/, "");
+    // Response.text() decodes UTF-8 and avoids relying on TextDecoder, which
+    // is not guaranteed to be available across all JS engines.
+    const text = (await res.text()).replace(/^\uFEFF/, "");
 
     let data: unknown = null;
     if (text) {
@@ -38,11 +50,13 @@ export async function fetchJson<T>(
 
     return data as T;
   } catch (error: any) {
-    if (error?.name === "AbortError") {
+    if (timedOut) {
       throw new Error(`Timeout after ${timeoutMs}ms: ${url}`);
     }
+    // Caller-initiated aborts are rethrown as-is so callers can ignore them.
     throw error;
   } finally {
     clearTimeout(timer);
+    external?.removeEventListener("abort", onExternalAbort);
   }
 }

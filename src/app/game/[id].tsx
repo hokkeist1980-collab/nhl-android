@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { colors, fonts } from "../../theme";
 import { getGameDetails, type GameDetails } from "../../lib/nhl";
@@ -16,34 +16,63 @@ function StatRow({ label, away, home }: { label: string; away: string | number; 
   );
 }
 
+function parseGameId(raw: string | string[] | undefined): number | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) return null;
+  const gameId = Number(value);
+  return Number.isInteger(gameId) && gameId > 0 ? gameId : null;
+}
+
 export default function GameScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const gameId = parseGameId(id);
   const [data, setData] = useState<GameDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const gameId = Number(id);
-    if (!gameId) return;
+    if (gameId === null) return;
+    const controller = new AbortController();
     let alive = true;
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
-        const d = await getGameDetails(gameId);
+        const d = await getGameDetails(gameId, { signal: controller.signal });
         if (alive) setData(d);
       } catch (e: any) {
-        if (alive) setError(e?.message ?? "Не удалось загрузить матч");
+        if (alive && !controller.signal.aborted) setError(e?.message ?? "Не удалось загрузить матч");
       } finally {
         if (alive) setLoading(false);
       }
     };
     void load();
-    return () => { alive = false; };
-  }, [id]);
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [gameId, attempt]);
 
+  if (gameId === null) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>Некорректный идентификатор матча</Text>
+      </View>
+    );
+  }
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
-  if (error || !data) return <View style={styles.center}><Text style={styles.error}>{error ?? "Нет данных"}</Text></View>;
+  if (error || !data) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error ?? "Нет данных"}</Text>
+        <Pressable style={styles.retryButton} onPress={() => setAttempt((n) => n + 1)}>
+          <Text style={styles.retryText}>Повторить</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const story = buildGameStory(data);
   const awayTop = [...data.awaySkaters].sort((a, b) => b.points - a.points || b.goals - a.goals).slice(0, 3);
@@ -95,7 +124,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 16 },
-  error: { color: colors.loss },
+  error: { color: colors.loss, textAlign: "center", marginBottom: 16 },
+  retryButton: { backgroundColor: colors.accent, borderRadius: 20, paddingHorizontal: 22, paddingVertical: 11 },
+  retryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", letterSpacing: 0.8 },
   hero: { borderRadius: 20, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", marginBottom: 12, padding: 14, backgroundColor: "rgba(255,255,255,0.04)" },
   heroSplit: { ...StyleSheet.absoluteFill, flexDirection: "row" },
   heroHalf: { flex: 1, overflow: "hidden" },
