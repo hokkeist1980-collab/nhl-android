@@ -1,5 +1,4 @@
-import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
+import { storageDelete, storageGet, storageSet } from "./storage";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:4000";
 const REQUEST_TIMEOUT_MS = 15000;
@@ -19,57 +18,6 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
-  }
-}
-
-type WebGlobal = { localStorage?: Storage };
-
-const canUseLocalStorage = () =>
-  Platform.OS === "web" &&
-  typeof (globalThis as WebGlobal).localStorage !== "undefined";
-
-async function storageGet(key: string): Promise<string | null> {
-  if (canUseLocalStorage()) {
-    return (globalThis as WebGlobal).localStorage!.getItem(key);
-  }
-  try {
-    return await SecureStore.getItemAsync(key);
-  } catch {
-    // Fallback for environments where SecureStore is unavailable.
-    if (typeof (globalThis as WebGlobal).localStorage !== "undefined") {
-      return (globalThis as WebGlobal).localStorage!.getItem(key);
-    }
-    return null;
-  }
-}
-
-async function storageSet(key: string, value: string): Promise<void> {
-  if (canUseLocalStorage()) {
-    (globalThis as WebGlobal).localStorage!.setItem(key, value);
-    return;
-  }
-  try {
-    await SecureStore.setItemAsync(key, value);
-  } catch {
-    if (typeof (globalThis as WebGlobal).localStorage !== "undefined") {
-      (globalThis as WebGlobal).localStorage!.setItem(key, value);
-      return;
-    }
-    throw new Error("No secure storage available");
-  }
-}
-
-async function storageDelete(key: string): Promise<void> {
-  if (canUseLocalStorage()) {
-    (globalThis as WebGlobal).localStorage!.removeItem(key);
-    return;
-  }
-  try {
-    await SecureStore.deleteItemAsync(key);
-  } catch {
-    if (typeof (globalThis as WebGlobal).localStorage !== "undefined") {
-      (globalThis as WebGlobal).localStorage!.removeItem(key);
-    }
   }
 }
 
