@@ -22,6 +22,7 @@ import { colors } from "../theme";
 import { dateKey, dayLabel, dateLabel, fullDate, formatGameState, moscowTimeForGame, formatPeriodLabel, formatFinalOutcome } from "../lib/format";
 import { useI18n } from "../i18n";
 import { LanguageSwitch } from "../i18n/LanguageSwitch";
+import { localizeError } from "../i18n/errors";
 
 const C = colors;
 
@@ -267,13 +268,13 @@ export default function HomeScreen() {
           style: "destructive",
           onPress: () => {
             void deleteAccount().catch((e: any) => {
-              Alert.alert(t("account.deleteFailed"), e?.message || t("error.generic"));
+              Alert.alert(t("account.deleteFailed"), localizeError(e, lang, "session"));
             });
           },
         },
       ],
     );
-  }, [deleteAccount, t]);
+  }, [deleteAccount, t, lang]);
   return <SafeAreaView edges={["top"]} style={styles.safe}>
     <View style={styles.topBar}>
       {user ? (
