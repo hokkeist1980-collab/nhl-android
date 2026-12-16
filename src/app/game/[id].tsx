@@ -5,6 +5,8 @@ import { colors, fonts } from "../../theme";
 import { getGameDetails, type GameDetails } from "../../lib/nhl";
 import { formatGameState, formatMoscowTime } from "../../lib/format";
 import { buildGameStory } from "../../lib/boxStyle";
+import { useI18n } from "../../i18n";
+import { localizeError } from "../../i18n/errors";
 
 function StatRow({ label, away, home }: { label: string; away: string | number; home: string | number }) {
   return (
@@ -27,6 +29,7 @@ export default function GameScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const gameId = parseGameId(id);
+  const { t, lang } = useI18n();
   const [data, setData] = useState<GameDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export default function GameScreen() {
         const d = await getGameDetails(gameId, { signal: controller.signal });
         if (alive) setData(d);
       } catch (e: any) {
-        if (alive && !controller.signal.aborted) setError(e?.message ?? "Не удалось загрузить матч");
+        if (alive && !controller.signal.aborted) setError(localizeError(e, lang, "game"));
       } finally {
         if (alive) setLoading(false);
       }
@@ -53,12 +56,12 @@ export default function GameScreen() {
       alive = false;
       controller.abort();
     };
-  }, [gameId, attempt]);
+  }, [gameId, attempt, lang]);
 
   if (gameId === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>Некорректный идентификатор матча</Text>
+        <Text style={styles.error}>{t("game.badId")}</Text>
       </View>
     );
   }
@@ -66,9 +69,9 @@ export default function GameScreen() {
   if (error || !data) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error ?? "Нет данных"}</Text>
+        <Text style={styles.error}>{error ?? t("game.noData")}</Text>
         <Pressable style={styles.retryButton} onPress={() => setAttempt((n) => n + 1)}>
-          <Text style={styles.retryText}>Повторить</Text>
+          <Text style={styles.retryText}>{t("common.retry")}</Text>
         </Pressable>
       </View>
     );
@@ -87,34 +90,34 @@ export default function GameScreen() {
           <View style={styles.heroDivider} />
           <View style={styles.heroOverlay} />
         </View>
-        <Text style={styles.kicker}>{formatGameState(data.gameState)} . {formatMoscowTime(data.startTimeUTC, "")}</Text>
+        <Text style={styles.kicker}>{formatGameState(data.gameState, lang)} · {formatMoscowTime(data.startTimeUTC, lang, "")}</Text>
         <Text style={styles.title}>{data.awayTeam.abbrev} {data.awayTeam.score ?? "-"} : {data.homeTeam.score ?? "-"} {data.homeTeam.abbrev}</Text>
-        <Text style={styles.sub}>{data.awayTeam.name} @ {data.homeTeam.name} . {data.venue ?? "Арена уточняется"}</Text>
+        <Text style={styles.sub}>{data.awayTeam.name} — {data.homeTeam.name} · {data.venue ?? t("game.venueUnknown")}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>Подробный разбор</Text>
+        <Text style={styles.section}>{t("game.breakdown")}</Text>
         {story.map((line, i) => <Text key={i} style={styles.story}>{line}</Text>)}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>Быстрая сводка</Text>
-        <StatRow label="Броски" away={data.awayTeam.sog ?? "-"} home={data.homeTeam.sog ?? "-"} />
-        <StatRow label="Счёт" away={data.awayTeam.score ?? "-"} home={data.homeTeam.score ?? "-"} />
-        <StatRow label="Силовые" away={data.awaySkaters.reduce((s, p) => s + p.hits, 0)} home={data.homeSkaters.reduce((s, p) => s + p.hits, 0)} />
-        <StatRow label="Штраф, мин" away={data.awaySkaters.reduce((s, p) => s + p.pim, 0)} home={data.homeSkaters.reduce((s, p) => s + p.pim, 0)} />
+        <Text style={styles.section}>{t("game.quickSummary")}</Text>
+        <StatRow label={t("game.stats.shots")} away={data.awayTeam.sog ?? "-"} home={data.homeTeam.sog ?? "-"} />
+        <StatRow label={t("game.stats.score")} away={data.awayTeam.score ?? "-"} home={data.homeTeam.score ?? "-"} />
+        <StatRow label={t("game.stats.hits")} away={data.awaySkaters.reduce((s, p) => s + p.hits, 0)} home={data.homeSkaters.reduce((s, p) => s + p.hits, 0)} />
+        <StatRow label={t("game.stats.pim")} away={data.awaySkaters.reduce((s, p) => s + p.pim, 0)} home={data.homeSkaters.reduce((s, p) => s + p.pim, 0)} />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>Кто тащил у {data.awayTeam.abbrev}</Text>
-        {awayTop.map((p) => <Text key={p.playerId} style={styles.player}>{p.name} - {p.goals} Г + {p.assists} П, {p.sog} брос., {p.toi}</Text>)}
-        {data.awayGoalies.map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} - {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
+        <Text style={styles.section}>{t("game.topPlayers", { team: data.awayTeam.abbrev })}</Text>
+        {awayTop.map((p) => <Text key={p.playerId} style={styles.player}>{p.name} — {p.goals} Г + {p.assists} П, {p.sog} брос., {p.toi}</Text>)}
+        {data.awayGoalies.map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} — {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>Кто тащил у {data.homeTeam.abbrev}</Text>
-        {homeTop.map((p) => <Text key={p.playerId} style={styles.player}>{p.name} - {p.goals} Г + {p.assists} П, {p.sog} брос., {p.toi}</Text>)}
-        {data.homeGoalies.map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} - {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
+        <Text style={styles.section}>{t("game.topPlayers", { team: data.homeTeam.abbrev })}</Text>
+        {homeTop.map((p) => <Text key={p.playerId} style={styles.player}>{p.name} — {p.goals} Г + {p.assists} П, {p.sog} брос., {p.toi}</Text>)}
+        {data.homeGoalies.map((g) => <Text key={g.playerId} style={styles.playerMuted}>{g.name} — {g.saves}/{g.shotsAgainst} сейвов{g.decision ? `, ${g.decision}` : ""}</Text>)}
       </View>
     </ScrollView>
   );

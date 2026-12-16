@@ -19,11 +19,14 @@ import { useRouter } from "expo-router";
 import { getGamesByDate, type Game } from "../lib/nhl";
 import { useAuth } from "../lib/auth";
 import { colors } from "../theme";
-import { dateKey, dayLabel, dateLabel, fullDate, formatGameState, moscowTimeForGame } from "../lib/format";
+import { dateKey, dayLabel, dateLabel, fullDate, formatGameState, moscowTimeForGame, formatPeriodLabel, formatFinalOutcome } from "../lib/format";
+import { useI18n } from "../i18n";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
 
 const C = colors;
 
 function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>void}) {
+  const { t, lang } = useI18n();
   const ref = useRef<ScrollViewInstance>(null);
   const {width}=useWindowDimensions();
   const [scrollX] = useState(() => new Animated.Value(0));
@@ -40,13 +43,12 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
   useEffect(()=>{
     if(active<0 || initialized.current) return;
     const frame = requestAnimationFrame(()=>{
-      const x=active*ITEM_WIDTH;
       ref.current?.scrollTo({x:active*ITEM_WIDTH,animated:false});
-      scrollX.setValue(x);
+      scrollX.setValue(active*ITEM_WIDTH);
       initialized.current=true;
     });
     return () => cancelAnimationFrame(frame);
-  },[active,width,scrollX]);
+  },[active,scrollX]);
 
   const selectDate=(index:number)=>{
     const date=dates[index];
@@ -57,8 +59,8 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
 
   return <View style={styles.wheelWrap}>
     <View style={styles.wheelHeader}>
-      <Text style={styles.eyebrow}>ВЫБОР ДАТЫ</Text>
-      <Text style={styles.wheelHint}>ЛИСТАЙТЕ В СТОРОНЫ</Text>
+      <Text style={styles.eyebrow}>{t("dateWheel.title")}</Text>
+      <Text style={styles.wheelHint}>{t("dateWheel.hint")}</Text>
     </View>
     <Animated.ScrollView
       ref={ref}
@@ -105,8 +107,8 @@ function DateWheel({selected,onSelect}:{selected:string;onSelect:(key:string)=>v
           ]}>
             <Image source={isActive ? require("../../assets/nhl_date_tile_red_blank.png") : require("../../assets/nhl_date_tile_ice_blue_blank.png")} style={styles.dateIcon} resizeMode="cover" />
             <View style={[styles.dateOverlay, isActive&&styles.dateOverlayActive]} />
-            <Text style={[styles.dateDay,isActive&&styles.dateActiveText]}>{dayLabel(d)}</Text>
-            <Text style={[styles.dateNumber,isActive&&styles.dateActiveText]}>{dateLabel(d)}</Text>
+            <Text style={[styles.dateDay,isActive&&styles.dateActiveText]}>{dayLabel(d, lang)}</Text>
+            <Text style={[styles.dateNumber,isActive&&styles.dateActiveText]}>{dateLabel(d, lang)}</Text>
           </Animated.View>
         </Pressable>;
       })}
@@ -139,6 +141,7 @@ function teamLogo(abbrev:string){ return TEAM_LOGOS[abbrev]; }
 const TEAM_TINTS:Record<string,string>={VGK:"#8B1E32",EDM:"#123B70",NYR:"#174A86",BOS:"#8A7135",TOR:"#164B91",MTL:"#8B1F35",CHI:"#8B1F35",DET:"#8C1F32",WSH:"#8C1F32",CAR:"#8C1F32",FLA:"#8C1F32",NJD:"#8C1F32",COL:"#7B2638",DAL:"#176044",SEA:"#155B61",LAK:"#4A4D55"};
 
 function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
+  const { t, lang } = useI18n();
   const a=game.awayTeam,h=game.homeTeam,s=(game.gameState||"").toUpperCase();
   const final=s==="FINAL"||s==="OFF",live=s==="LIVE"||s==="CRIT";
   const known=typeof a.score==="number"&&typeof h.score==="number";
@@ -150,24 +153,23 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
     const periodType = (pd?.periodType || "").toUpperCase();
     const inInt = clock?.inIntermission;
     const timeRem = clock?.timeRemaining || "";
-    if (periodType === "OT") underScore = inInt ? "Перерыв перед буллитами" : `Овертайм${timeRem ? " " + timeRem : ""}`;
-    else if (periodType === "SO") underScore = "Буллиты";
-    else if (periodNum === 1) underScore = inInt ? "Перерыв 1-й период" : `1-й период${timeRem ? " " + timeRem : ""}`;
-    else if (periodNum === 2) underScore = inInt ? "Перерыв 2-й период" : `2-й период${timeRem ? " " + timeRem : ""}`;
-    else if (periodNum === 3) underScore = inInt ? "Перерыв 3-й период" : `3-й период${timeRem ? " " + timeRem : ""}`;
-    else underScore = timeRem ? timeRem : "Идёт матч";
+    if (periodType === "OT") {
+      underScore = inInt ? (lang === "ru" ? "Перерыв перед серией буллитов" : "Intermission before shootout") : `${t("period.overtime")}${timeRem ? " " + timeRem : ""}`;
+    } else if (periodType === "SO") {
+      underScore = t("period.shootout");
+    } else {
+      underScore = formatPeriodLabel(periodNum, !!inInt, timeRem, lang);
+    }
   } else if (final) {
     const lpt = (game.gameOutcome?.lastPeriodType || "").toUpperCase();
     const pdType = (game.periodDescriptor?.periodType || "").toUpperCase();
-    const t = lpt || pdType;
-    if (t === "OT") underScore = "Овертайм";
-    else if (t === "SO") underScore = "По буллитам";
-    else underScore = "Основное время";
+    const tOut = lpt || pdType;
+    underScore = formatFinalOutcome(tOut, lang);
   }
   return <Pressable onPress={onPress} style={({ pressed }: { pressed: boolean }) => [styles.matchCard, pressed && styles.cardPressed]}>
     <View style={styles.matchTopline}>
-      <Text style={styles.matchTimeCenter}>{moscowTimeForGame(game)}</Text>
-      {live?<LiveBadge/>:<Text style={[styles.matchStatus,final?styles.finalStatus:styles.futureStatus]}>{formatGameState(game.gameState)}</Text>}
+      <Text style={styles.matchTimeCenter}>{moscowTimeForGame(game, lang)}</Text>
+      {live?<LiveBadge/>:<Text style={[styles.matchStatus,final?styles.finalStatus:styles.futureStatus]}>{formatGameState(game.gameState, lang)}</Text>}
     </View>
         <View style={styles.matchBody}>
       <View style={[styles.teamHalf,{backgroundColor:(TEAM_TINTS[a.abbrev]||"#26384E")+"CC"}]}>
@@ -188,13 +190,14 @@ function MatchCard({game,onPress}:{game:Game;onPress:()=>void}) {
         </View>
       </View>
     </View>
-    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||"NHL REGULAR SEASON"}</Text><Text style={styles.detailsLink}>Подробнее о матче</Text></View>
+    <View style={styles.cardFooter}><Text style={styles.cardFooterText}>{game.venue||t("home.venueTbd")}</Text><Text style={styles.detailsLink}>{t("home.matchDetails")}</Text></View>
   </Pressable>;
 }
 
 export default function HomeScreen() {
   const router=useRouter();
   const { signOut, deleteAccount, user } = useAuth();
+  const { t, lang, plural } = useI18n();
   const [selected,setSelected]=useState(dateKey(new Date()));
   const [games,setGames]=useState<Game[]>([]);
   const [loading,setLoading]=useState(true);
@@ -219,7 +222,7 @@ export default function HomeScreen() {
     }
     catch {
       if(requestId !== requestIdRef.current || controller.signal.aborted) return;
-      setError("Не удалось загрузить расписание NHL. Проверьте интернет или попробуйте обновить экран.");
+      setError(t("error.scheduleLoadFailed"));
     }
     finally{
       if(requestId === requestIdRef.current) {
@@ -227,7 +230,7 @@ export default function HomeScreen() {
         setRefreshing(false);
       }
     }
-  },[selected]);
+  },[selected, t]);
   useEffect(() => {
     const timer = setTimeout(() => {
       void load(true);
@@ -255,50 +258,54 @@ export default function HomeScreen() {
   }, [appActive, liveCount, load]);
   const confirmDeleteAccount = useCallback(() => {
     Alert.alert(
-      "Удалить аккаунт?",
-      "Аккаунт, избранное и настройки будут удалены безвозвратно.",
+      t("account.deleteConfirmTitle"),
+      t("account.deleteConfirmBody"),
       [
-        { text: "Отмена", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Удалить",
+          text: t("common.delete"),
           style: "destructive",
           onPress: () => {
             void deleteAccount().catch((e: any) => {
-              Alert.alert("Не удалось удалить аккаунт", e?.message || "Попробуйте позже.");
+              Alert.alert(t("account.deleteFailed"), e?.message || t("error.generic"));
             });
           },
         },
       ],
     );
-  }, [deleteAccount]);
+  }, [deleteAccount, t]);
   return <SafeAreaView edges={["top"]} style={styles.safe}>
     <View style={styles.topBar}>
       {user ? (
         <>
           <Text style={styles.topBarUser} numberOfLines={1}>{user.email}</Text>
           <View style={styles.topBarActions}>
-            <Pressable onPress={confirmDeleteAccount} style={styles.logoutBtn}><Text style={styles.deleteBtnT}>Удалить</Text></Pressable>
-            <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Выйти</Text></Pressable>
+            <LanguageSwitch />
+            <Pressable onPress={confirmDeleteAccount} style={styles.logoutBtn}><Text style={styles.deleteBtnT}>{t("common.delete")}</Text></Pressable>
+            <Pressable onPress={() => void signOut()} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>{t("common.signOut")}</Text></Pressable>
           </View>
         </>
       ) : (
         <>
-          <Text style={styles.topBarUser} numberOfLines={1}>Гостевой режим</Text>
-          <Pressable onPress={() => router.push("/login")} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>Войти</Text></Pressable>
+          <Text style={styles.topBarUser} numberOfLines={1}>{t("home.guestMode")}</Text>
+          <View style={styles.topBarActions}>
+            <LanguageSwitch />
+            <Pressable onPress={() => router.push("/login")} style={styles.logoutBtn}><Text style={styles.logoutBtnT}>{t("common.signIn")}</Text></Pressable>
+          </View>
         </>
       )}
     </View>
     <DateWheel selected={selected} onSelect={setSelected}/>
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ice}/>}>
-      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Расписание дня</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"))}</Text></View><Text style={styles.gameCount}>{games.length} игр{games.length===1?"а":games.length>1&&games.length<5?"ы":""}{liveCount>0? " • "+liveCount+" LIVE":""}</Text></View>
-      {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>Загружаем расписание</Text></View>:
-       error && games.length===0?<View style={styles.stateBox}><Text style={styles.errorTitle}>Не удалось загрузить</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:
-       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>В этот день игр нет</Text><Text style={styles.stateText}>Выберите другую дату в карусели.</Text></View>:
+      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>{t("home.scheduleTitle")}</Text><Text style={styles.sectionDate}>{fullDate(new Date(selected+"T12:00:00"), lang)}</Text></View><Text style={styles.gameCount}>{plural(games.length, { one: lang === "ru" ? `${games.length} игра` : `${games.length} game`, few: `${games.length} игры`, many: `${games.length} игр`, other: `${games.length} games` })}{liveCount>0? (lang === "ru" ? ` • ${liveCount} LIVE` : ` • ${liveCount} LIVE`) : ""}</Text></View>
+      {loading?<View style={styles.stateBox}><ActivityIndicator color={C.ice} size="large"/><Text style={styles.stateText}>{t("home.loadingSchedule")}</Text></View>:
+       error && games.length===0?<View style={styles.stateBox}><Text style={styles.errorTitle}>{t("home.loadFailed")}</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retryButton}><Text style={styles.retryText}>{t("common.retry")}</Text></Pressable></View>:
+       games.length===0?<View style={styles.stateBox}><Text style={styles.emptyTitle}>{t("home.emptyTitle")}</Text><Text style={styles.stateText}>{t("home.emptyHint")}</Text></View>:
        <>
-         {error?<View style={styles.errorBanner}><Text style={styles.errorBannerText} numberOfLines={2}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retrySmall}><Text style={styles.retryText}>Повторить</Text></Pressable></View>:null}
+         {error?<View style={styles.errorBanner}><Text style={styles.errorBannerText} numberOfLines={2}>{error}</Text><Pressable onPress={()=>load(true)} style={styles.retrySmall}><Text style={styles.retryText}>{t("common.retry")}</Text></Pressable></View>:null}
          <View style={styles.gamesList}>{games.map(g=><MatchCard key={g.id} game={g} onPress={()=>router.push({pathname:"/game/[id]",params:{id:String(g.id)}})}/>)}</View>
        </>}
-      <Text style={styles.footerNote}>Данные получены с NHL OFFICIAL API</Text>
+      <Text style={styles.footerNote}>{t("home.footer")}</Text>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -333,7 +340,7 @@ const styles=StyleSheet.create({
  dateNumber:{fontFamily:"Tektur_900Black",fontSize:22,color:"#FFFFFF",letterSpacing:0.3,fontVariant:["tabular-nums"],textShadowColor:"rgba(0,0,0,1)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
  dateActiveText:{color:"#FFFFFF"},
  sectionHeading:{paddingHorizontal:22,paddingTop:24,paddingBottom:14,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
- sectionTitle:{color:C.text,fontSize:18,fontWeight:"700",letterSpacing:1.1},sectionDate:{color:C.muted,fontSize:10,marginTop:5,textTransform:"capitalize"},
+ sectionTitle:{color:C.text,fontSize:18,fontWeight:"700",letterSpacing:1.1},sectionDate:{color:C.muted,fontSize:10,marginTop:5},
  gameCount:{color:C.muted,fontSize:10,letterSpacing:1},
  gamesList:{paddingHorizontal:16,gap:14,paddingBottom:18},
  matchCard:{borderRadius:28,backgroundColor:C.surface,borderWidth:1,borderColor:C.stroke,overflow:"hidden"},

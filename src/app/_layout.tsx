@@ -6,9 +6,11 @@ import { useFonts as useFontsOrbitron, Orbitron_700Bold } from "@expo-google-fon
 import { useFonts as useFontsNoto, NotoSans_400Regular, NotoSans_700Bold } from "@expo-google-fonts/noto-sans";
 import { colors } from "../theme";
 import { AuthProvider, useAuth } from "../lib/auth";
+import { LanguageProvider, useI18n } from "../i18n";
 
 function Inner() {
   const { loading } = useAuth();
+  const { t } = useI18n();
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}>
@@ -29,7 +31,7 @@ function Inner() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="game/[id]" options={{ title: "Матч" }} />
+      <Stack.Screen name="game/[id]" options={{ title: t("game.title") }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
     </Stack>
   );
@@ -41,9 +43,11 @@ export default function RootLayout() {
   const [loadedNoto] = useFontsNoto({ NotoSans_400Regular, NotoSans_700Bold });
   if (!loadedTektur || !loadedOrbitron || !loadedNoto) return null;
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <Inner />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <Inner />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

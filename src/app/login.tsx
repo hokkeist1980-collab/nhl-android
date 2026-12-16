@@ -3,10 +3,14 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../lib/auth";
+import { useI18n } from "../i18n";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
+import { localizeError } from "@/i18n/errors";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn, signUp } = useAuth();
+  const { t, lang } = useI18n();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +26,7 @@ export default function LoginScreen() {
     setErr("");
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !trimmedEmail.includes("@") || password.length < 8) {
-      setErr("Введите корректный email и пароль (минимум 8 символов).");
+      setErr(t("login.validationError"));
       return;
     }
     setBusy(true);
@@ -31,7 +35,7 @@ export default function LoginScreen() {
       else await signUp(trimmedEmail, password);
       goBack();
     } catch (e: any) {
-      setErr(e?.message || "Ошибка входа");
+      setErr(localizeError(e, lang, mode === "in" ? "login" : "register"));
     } finally {
       setBusy(false);
     }
@@ -39,13 +43,16 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={st.safe}>
+      <View style={st.langRow}>
+        <LanguageSwitch />
+      </View>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.flex}>
         <View style={st.box}>
-          <Text style={st.title}>NHL Companion</Text>
-          <Text style={st.sub}>{mode === "in" ? "Вход в аккаунт" : "Создать аккаунт"}</Text>
+          <Text style={st.title}>{t("login.title")}</Text>
+          <Text style={st.sub}>{mode === "in" ? t("login.subtitleIn") : t("login.subtitleUp")}</Text>
           <TextInput
             style={st.input}
-            placeholder="Email"
+            placeholder={t("login.emailPlaceholder")}
             placeholderTextColor="#6b7b8a"
             autoCapitalize="none"
             autoComplete="email"
@@ -56,7 +63,7 @@ export default function LoginScreen() {
           />
           <TextInput
             style={st.input}
-            placeholder="Пароль"
+            placeholder={t("login.passwordPlaceholder")}
             placeholderTextColor="#6b7b8a"
             autoComplete={mode === "in" ? "current-password" : "new-password"}
             textContentType={mode === "in" ? "password" : "newPassword"}
@@ -68,13 +75,13 @@ export default function LoginScreen() {
           />
           {err ? <Text style={st.err}>{err}</Text> : null}
           <Pressable style={[st.btn, busy && st.btnOff]} onPress={() => void submit()} disabled={busy}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>{mode === "in" ? "Войти" : "Зарегистрироваться"}</Text>}
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>{mode === "in" ? t("login.submitIn") : t("login.submitUp")}</Text>}
           </Pressable>
           <Pressable onPress={() => { setErr(""); setMode(mode === "in" ? "up" : "in"); }} style={st.link}>
-            <Text style={st.linkT}>{mode === "in" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}</Text>
+            <Text style={st.linkT}>{mode === "in" ? t("login.toggleToUp") : t("login.toggleToIn")}</Text>
           </Pressable>
           <Pressable onPress={goBack} style={st.link}>
-            <Text style={st.linkT}>Продолжить без аккаунта</Text>
+            <Text style={st.linkT}>{t("login.continueGuest")}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -84,6 +91,7 @@ export default function LoginScreen() {
 
 const st = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#080D13" },
+  langRow: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 16, paddingTop: 8 },
   flex: { flex: 1, justifyContent: "center", padding: 24 },
   box: { gap: 12 },
   title: { color: "#F2F6FA", fontSize: 28, fontWeight: "800", textAlign: "center" },
