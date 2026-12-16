@@ -4,7 +4,7 @@ import { useLocalSearchParams } from "expo-router";
 import { colors, fonts } from "../../theme";
 import { getGameDetails, type GameDetails } from "../../lib/nhl";
 import { formatGameState, formatMoscowTime } from "../../lib/format";
-import { buildGameStory } from "../../lib/boxStyle";
+import { buildGameStory } from "../../i18n/story";
 import { useI18n } from "../../i18n";
 import { localizeError } from "../../i18n/errors";
 
@@ -77,7 +77,7 @@ export default function GameScreen() {
     );
   }
 
-  const story = buildGameStory(data);
+  const story = buildGameStory(data, lang);
   const awayTop = [...data.awaySkaters].sort((a, b) => b.points - a.points || b.goals - a.goals).slice(0, 3);
   const homeTop = [...data.homeSkaters].sort((a, b) => b.points - a.points || b.goals - a.goals).slice(0, 3);
 
