@@ -4,9 +4,22 @@ import type { Lang } from "./index";
 export function localizeError(
   error: unknown,
   lang: Lang,
-  context: "login" | "register" | "session" | "game",
+  context: "login" | "register" | "session" | "game" | "standings",
 ): string {
   const ru = lang === "ru";
+
+  if (context === "standings") {
+    const msg = error instanceof Error ? error.message : "";
+    if (msg.includes("Timeout") || msg.includes("timeout") || msg.toLowerCase().includes("network") || msg.toLowerCase().includes("fetch")) {
+      return ru
+        ? "Не удалось загрузить данные NHL. Проверьте подключение к интернету."
+        : "Could not load NHL data. Check your internet connection.";
+    }
+    if (msg.includes("HTTP 429") || msg.includes("HTTP 5")) {
+      return ru ? "Сервис NHL временно недоступен. Попробуйте позже." : "The NHL service is temporarily unavailable. Try again later.";
+    }
+    return ru ? "Не удалось загрузить турнирную таблицу. Попробуйте ещё раз." : "Could not load the standings. Try again.";
+  }
 
   if (context === "game") {
     const msg = error instanceof Error ? error.message : "";

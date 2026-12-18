@@ -4,16 +4,19 @@ import { ActivityIndicator, View } from "react-native";
 import { useFonts, Tektur_700Bold, Tektur_900Black } from "@expo-google-fonts/tektur";
 import { useFonts as useFontsOrbitron, Orbitron_700Bold } from "@expo-google-fonts/orbitron";
 import { useFonts as useFontsNoto, NotoSans_400Regular, NotoSans_700Bold } from "@expo-google-fonts/noto-sans";
-import { colors } from "../theme";
+import { ThemeProvider, useTheme } from "../theme";
+import { FavoritesProvider } from "../favorites";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { LanguageProvider, useI18n } from "../i18n";
 
 function Inner() {
   const { loading } = useAuth();
   const { t } = useI18n();
+  const { colors, isDark } = useTheme();
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}>
+        <StatusBar style={isDark ? "light" : "dark"} />
         <ActivityIndicator color={colors.accent} />
       </View>
     );
@@ -22,18 +25,22 @@ function Inner() {
   // an account. The account only unlocks profile-backed features and login is
   // opened from the home screen header.
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="game/[id]" options={{ title: t("game.title") }} />
-      <Stack.Screen name="login" options={{ headerShown: false }} />
-    </Stack>
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="game/[id]" options={{ title: t("game.title") }} />
+        <Stack.Screen name="standings" options={{ title: t("standings.title") }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack>
+    </>
   );
 }
 
@@ -43,11 +50,14 @@ export default function RootLayout() {
   const [loadedNoto] = useFontsNoto({ NotoSans_400Regular, NotoSans_700Bold });
   if (!loadedTektur || !loadedOrbitron || !loadedNoto) return null;
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <StatusBar style="light" />
-        <Inner />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <FavoritesProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <Inner />
+          </AuthProvider>
+        </LanguageProvider>
+      </FavoritesProvider>
+    </ThemeProvider>
   );
 }

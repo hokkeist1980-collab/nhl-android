@@ -1,0 +1,38 @@
+const TEAM_LOGOS: Record<string, number> = {
+  ANA: require("../../assets/team-logos/ANA.png"),
+  BOS: require("../../assets/team-logos/BOS.png"),
+  BUF: require("../../assets/team-logos/BUF.png"),
+  CAR: require("../../assets/team-logos/CAR.png"),
+  CBJ: require("../../assets/team-logos/CBJ.png"),
+  CGY: require("../../assets/team-logos/CGY.png"),
+  CHI: require("../../assets/team-logos/CHI.png"),
+  COL: require("../../assets/team-logos/COL.png"),
+  DAL: require("../../assets/team-logos/DAL.png"),
+  DET: require("../../assets/team-logos/DET.png"),
+  EDM: require("../../assets/team-logos/EDM.png"),
+  FLA: require("../../assets/team-logos/FLA.png"),
+  LAK: require("../../assets/team-logos/LAK.png"),
+  MIN: require("../../assets/team-logos/MIN.png"),
+  MTL: require("../../assets/team-logos/MTL.png"),
+  NJD: require("../../assets/team-logos/NJD.png"),
+  NSH: require("../../assets/team-logos/NSH.png"),
+  NYI: require("../../assets/team-logos/NYI.png"),
+  NYR: require("../../assets/team-logos/NYR.png"),
+  OTT: require("../../assets/team-logos/OTT.png"),
+  PHI: require("../../assets/team-logos/PHI.png"),
+  PIT: require("../../assets/team-logos/PIT.png"),
+  SEA: require("../../assets/team-logos/SEA.png"),
+  SJS: require("../../assets/team-logos/SJS.png"),
+  STL: require("../../assets/team-logos/STL.png"),
+  TBL: require("../../assets/team-logos/TBL.png"),
+  TOR: require("../../assets/team-logos/TOR.png"),
+  UTA: require("../../assets/team-logos/UTA.png"),
+  VAN: require("../../assets/team-logos/VAN.png"),
+  VGK: require("../../assets/team-logos/VGK.png"),
+  WPG: require("../../assets/team-logos/WPG.png"),
+  WSH: require("../../assets/team-logos/WSH.png"),
+};
+
+export function teamLogo(abbrev: string): number | undefined {
+  return TEAM_LOGOS[(abbrev || "").toUpperCase()];
+}

@@ -8,6 +8,31 @@ export const ru = {
   "common.signIn": "Войти",
   "common.signOut": "Выйти",
 
+  // language / theme switches
+  "language.ru": "Русский",
+  "language.en": "English",
+  "theme.dark": "Тёмная тема",
+  "theme.light": "Светлая тема",
+
+  // favorites
+  "favorites.addTeam": "Добавить команду {team} в избранное",
+  "favorites.removeTeam": "Убрать команду {team} из избранного",
+  "favorites.addGame": "Добавить матч в избранное",
+  "favorites.removeGame": "Убрать матч из избранного",
+
+  // standings
+  "standings.title": "Турнирная таблица",
+  "standings.button": "Таблица",
+  "standings.open": "Открыть турнирную таблицу",
+  "standings.loading": "Загружаем турнирную таблицу",
+  "standings.empty": "Турнирная таблица пока пуста",
+  "standings.team": "Команда",
+  "standings.gp": "И",
+  "standings.w": "В",
+  "standings.l": "П",
+  "standings.otl": "ПО",
+  "standings.pts": "О",
+
   // home
   "home.guestMode": "Гостевой режим",
   "home.scheduleTitle": "Расписание дня",

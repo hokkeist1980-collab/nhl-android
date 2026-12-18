@@ -10,6 +10,31 @@ export const en: Record<keyof RuDict, string> = {
   "common.signIn": "Sign in",
   "common.signOut": "Sign out",
 
+  // language / theme switches
+  "language.ru": "Russian",
+  "language.en": "English",
+  "theme.dark": "Dark theme",
+  "theme.light": "Light theme",
+
+  // favorites
+  "favorites.addTeam": "Add {team} to favorites",
+  "favorites.removeTeam": "Remove {team} from favorites",
+  "favorites.addGame": "Add match to favorites",
+  "favorites.removeGame": "Remove match from favorites",
+
+  // standings
+  "standings.title": "Standings",
+  "standings.button": "Standings",
+  "standings.open": "Open standings",
+  "standings.loading": "Loading standings",
+  "standings.empty": "Standings are empty for now",
+  "standings.team": "Team",
+  "standings.gp": "GP",
+  "standings.w": "W",
+  "standings.l": "L",
+  "standings.otl": "OTL",
+  "standings.pts": "PTS",
+
   // home
   "home.guestMode": "Guest mode",
   "home.scheduleTitle": "Schedule of the day",

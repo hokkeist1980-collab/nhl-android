@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../i18n";
 import { LanguageSwitch } from "../i18n/LanguageSwitch";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localizeError } from "@/i18n/errors";
+import { useTheme, type Palette } from "../theme";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn, signUp } = useAuth();
   const { t, lang } = useI18n();
+  const { colors } = useTheme();
+  const st = useMemo(() => createStyles(colors), [colors]);
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +47,8 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={st.safe}>
-      <View style={st.langRow}>
+      <View style={st.switchesRow}>
+        <ThemeSwitch />
         <LanguageSwitch />
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.flex}>
@@ -53,7 +58,7 @@ export default function LoginScreen() {
           <TextInput
             style={st.input}
             placeholder={t("login.emailPlaceholder")}
-            placeholderTextColor="#6b7b8a"
+            placeholderTextColor={colors.placeholder}
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"
@@ -64,7 +69,7 @@ export default function LoginScreen() {
           <TextInput
             style={st.input}
             placeholder={t("login.passwordPlaceholder")}
-            placeholderTextColor="#6b7b8a"
+            placeholderTextColor={colors.placeholder}
             autoComplete={mode === "in" ? "current-password" : "new-password"}
             textContentType={mode === "in" ? "password" : "newPassword"}
             secureTextEntry
@@ -89,18 +94,18 @@ export default function LoginScreen() {
   );
 }
 
-const st = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#080D13" },
-  langRow: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 16, paddingTop: 8 },
+const createStyles = (c: Palette) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.bg },
+  switchesRow: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 8 },
   flex: { flex: 1, justifyContent: "center", padding: 24 },
   box: { gap: 12 },
-  title: { color: "#F2F6FA", fontSize: 28, fontWeight: "800", textAlign: "center" },
-  sub: { color: "#8D9BA9", textAlign: "center", marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: "rgba(226,238,248,0.2)", borderRadius: 12, padding: 14, color: "#F2F6FA", fontSize: 16 },
-  err: { color: "#ff858c", fontSize: 13 },
-  btn: { backgroundColor: "#D83D48", borderRadius: 12, padding: 16, alignItems: "center", marginTop: 4 },
+  title: { color: c.text, fontSize: 28, fontWeight: "800", textAlign: "center" },
+  sub: { color: c.muted, textAlign: "center", marginBottom: 8 },
+  input: { borderWidth: 1, borderColor: c.inputBorder, borderRadius: 12, padding: 14, color: c.text, fontSize: 16 },
+  err: { color: c.loss, fontSize: 13 },
+  btn: { backgroundColor: c.accent, borderRadius: 12, padding: 16, alignItems: "center", marginTop: 4 },
   btnOff: { opacity: 0.7 },
   btnT: { color: "#fff", fontWeight: "700", fontSize: 16 },
   link: { padding: 12, alignItems: "center" },
-  linkT: { color: "#9CC8E8" },
+  linkT: { color: c.ice },
 });

@@ -146,6 +146,58 @@ function mapGoalie(p: any): GoalieLine {
   };
 }
 
+export type StandingRow = {
+  abbrev: string;
+  name: string;
+  leagueRank: number;
+  conferenceRank: number;
+  divisionRank: number;
+  conferenceName: string;
+  divisionName: string;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  otLosses: number;
+  points: number;
+  pointPctg: number;
+  goalDifferential: number;
+  streakCode?: string;
+  streakCount?: number;
+};
+
+function num(value: any, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export async function getStandings(options: NhlRequestOptions = {}): Promise<StandingRow[]> {
+  const data = await nhlFetchJson<any>(`${BASE}/standings/now`, options);
+  const rows = Array.isArray(data?.standings) ? data.standings : [];
+  const mapped: StandingRow[] = rows.map((s: any) => ({
+    abbrev: String(s?.teamAbbrev?.default ?? s?.teamAbbrev ?? "").toUpperCase(),
+    name: String(s?.teamName?.default ?? s?.teamCommonName?.default ?? s?.teamAbbrev?.default ?? ""),
+    leagueRank: num(s?.leagueSequence),
+    conferenceRank: num(s?.conferenceSequence),
+    divisionRank: num(s?.divisionSequence),
+    conferenceName: String(s?.conferenceName ?? ""),
+    divisionName: String(s?.divisionName ?? ""),
+    gamesPlayed: num(s?.gamesPlayed),
+    wins: num(s?.wins),
+    losses: num(s?.losses),
+    otLosses: num(s?.otLosses),
+    points: num(s?.points),
+    pointPctg: num(s?.pointPctg),
+    goalDifferential: num(s?.goalDifferential),
+    streakCode: typeof s?.streakCode === "string" ? s.streakCode : undefined,
+    streakCount: typeof s?.streakCount === "number" ? s.streakCount : undefined,
+  }));
+  return mapped.sort(
+    (a, b) =>
+      (a.leagueRank || Number.MAX_SAFE_INTEGER) - (b.leagueRank || Number.MAX_SAFE_INTEGER) ||
+      b.points - a.points ||
+      a.abbrev.localeCompare(b.abbrev),
+  );
+}
+
 export async function getGameDetails(gameId: number, options: NhlRequestOptions = {}): Promise<GameDetails> {
   const d = await nhlFetchJson<any>(`${BASE}/gamecenter/${gameId}/boxscore`, options);
   const awayStats = d?.playerByGameStats?.awayTeam ?? {};
