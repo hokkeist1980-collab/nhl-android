@@ -53,15 +53,17 @@ export function FavoriteFlag({ gameId, style }: { gameId: number; style?: StyleP
       hitSlop={6}
       style={[styles.button, style]}
     >
-      <Animated.Text
-        style={[
-          styles.icon,
-          active && styles.flagGlow,
-          { color, transform: [{ scale: pop }] },
-        ]}
-      >
-        {"\u2691"}
-      </Animated.Text>
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <Animated.Text
+          style={[
+            styles.icon,
+            active && styles.flagGlow,
+            { color },
+          ]}
+        >
+          {"\u2691"}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }

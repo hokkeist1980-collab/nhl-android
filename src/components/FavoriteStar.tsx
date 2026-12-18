@@ -52,15 +52,17 @@ export function FavoriteStar({ teamAbbrev, style }: { teamAbbrev: string; style?
       hitSlop={6}
       style={[styles.button, style]}
     >
-      <Animated.Text
-        style={[
-          styles.icon,
-          active && styles.starGlow,
-          { color, transform: [{ scale: pop }] },
-        ]}
-      >
-        {"\u2605"}
-      </Animated.Text>
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <Animated.Text
+          style={[
+            styles.icon,
+            active && styles.starGlow,
+            { color },
+          ]}
+        >
+          {"\u2605"}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }
