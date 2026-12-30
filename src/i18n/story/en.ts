@@ -1,5 +1,6 @@
 import type { GameDetails } from "../../lib/nhl";
 import { topSkater, sum } from "./shared";
+import { buildLiveGameStory, buildUnknownGameStory, getGameStoryState } from "./gameState";
 
 function goalieSummaryEn(details: GameDetails, side: "away" | "home"): string {
   const g = side === "away" ? details.awayGoalies[0] : details.homeGoalies[0];
@@ -19,7 +20,7 @@ export function buildEnStory(details: GameDetails): string[] {
   const h = details.homeTeam;
   const aScore = a.score ?? 0;
   const hScore = h.score ?? 0;
-  const state = (details.gameState || "").toUpperCase();
+  const state = getGameStoryState(details.gameState);
   const lines: string[] = [];
   const awayHits = sum(details.awaySkaters, "hits");
   const homeHits = sum(details.homeSkaters, "hits");
@@ -31,7 +32,7 @@ export function buildEnStory(details: GameDetails): string[] {
   const topH = topSkater(details.homeSkaters);
   const totalGoals = aScore + hScore;
 
-  if (state === "FUT" || state === "PRE") {
+  if (state === "upcoming") {
     lines.push(`${a.name} (${a.abbrev}) visit ${h.name} (${h.abbrev}).`);
     const startStr = details.startTimeUTC
       ? new Date(details.startTimeUTC).toLocaleString("en-US", { timeZone: "Europe/Moscow", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false })
@@ -42,6 +43,9 @@ export function buildEnStory(details: GameDetails): string[] {
     lines.push("Special teams and goaltending details will matter once the puck drops.");
     return lines.slice(0, 6);
   }
+
+  if (state === "live") return buildLiveGameStory(details, "en");
+  if (state === "unknown") return buildUnknownGameStory(details, "en");
 
   lines.push(`Final: ${a.abbrev} ${aScore}–${hScore} ${h.abbrev}.`);
   if (totalGoals >= 7) lines.push(`A high-scoring game with ${totalGoals} goals.`);
