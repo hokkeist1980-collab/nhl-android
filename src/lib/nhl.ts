@@ -209,6 +209,7 @@ export async function getGameDetails(gameId: number, options: NhlRequestOptions 
     gameState: d.gameState,
     venue: d?.venue?.default,
     periodDescriptor: d?.periodDescriptor,
+    clock: d?.clock,
     awayTeam: mapTeam(d.awayTeam),
     homeTeam: mapTeam(d.homeTeam),
     awaySkaters: (awayStats.forwards ?? []).concat(awayStats.defense ?? []).map(mapSkater),
