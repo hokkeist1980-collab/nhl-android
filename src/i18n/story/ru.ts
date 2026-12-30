@@ -1,6 +1,7 @@
 import type { GameDetails } from "../../lib/nhl";
 import { topSkater, sum } from "./shared";
 import { plural } from "../index";
+import { buildLiveGameStory, buildUnknownGameStory, getGameStoryState } from "./gameState";
 
 function goalieSummaryRu(details: GameDetails, side: "away" | "home"): string {
   const g = side === "away" ? details.awayGoalies[0] : details.homeGoalies[0];
@@ -23,7 +24,7 @@ export function buildRuStory(details: GameDetails): string[] {
   const h = details.homeTeam;
   const aScore = a.score ?? 0;
   const hScore = h.score ?? 0;
-  const state = (details.gameState || "").toUpperCase();
+  const state = getGameStoryState(details.gameState);
   const lines: string[] = [];
   const awayHits = sum(details.awaySkaters, "hits");
   const homeHits = sum(details.homeSkaters, "hits");
@@ -35,7 +36,7 @@ export function buildRuStory(details: GameDetails): string[] {
   const topH = topSkater(details.homeSkaters);
   const totalGoals = aScore + hScore;
 
-  if (state === "FUT" || state === "PRE") {
+  if (state === "upcoming") {
     lines.push(`${a.name} (${a.abbrev}) приезжают к ${h.name} (${h.abbrev}) — вывеска понятная, а вот сценарий пока спрятан.`);
     const startStr = details.startTimeUTC
       ? new Date(details.startTimeUTC).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
@@ -56,6 +57,9 @@ export function buildRuStory(details: GameDetails): string[] {
     lines.push("Как только начнётся игра, статистика начнёт говорить громче любых ожиданий.");
     return lines.slice(0, 16);
   }
+
+  if (state === "live") return buildLiveGameStory(details, "ru");
+  if (state === "unknown") return buildUnknownGameStory(details, "ru");
 
   const winner = aScore === hScore ? null : aScore > hScore ? a : h;
   const loser = aScore === hScore ? null : aScore > hScore ? h : a;
